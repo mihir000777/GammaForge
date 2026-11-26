@@ -218,7 +218,9 @@ with st.sidebar:
     st.caption("Grammar-guided synthetic data engine")
     st.divider()
 
-    # DSL selector
+    # DSL selector (apply any Swap DSL sync before widget instantiation)
+    if "pending_dsl_sync" in st.session_state:
+        st.session_state["dsl_select_widget"] = st.session_state.pop("pending_dsl_sync")
     dsl_options = {
         "workflow_dsl": "examples/workflow_dsl",
         "query_dsl": "examples/query_dsl",
@@ -400,7 +402,7 @@ def _start_pipeline(target_dsl_path: Path) -> None:
 if swap_clicked and not st.session_state["running"]:
     next_dsl = "query_dsl" if st.session_state["dsl_choice"] == "workflow_dsl" else "workflow_dsl"
     st.session_state["dsl_choice"] = next_dsl
-    st.session_state["dsl_select_widget"] = next_dsl
+    st.session_state["pending_dsl_sync"] = next_dsl
     _start_pipeline(Path(dsl_options[next_dsl]))
     st.rerun()
 
