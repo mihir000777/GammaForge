@@ -22,6 +22,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from grammaforge.pipeline import Pipeline, PipelineConfig, PipelineProgress, PipelineResult
+from grammaforge.llm.ollama_client import OllamaClient
 
 # ── Page config ─────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -272,11 +273,26 @@ with st.sidebar:
         )
     elif "Ollama" in backend_choice:
         backend = "ollama"
-        ollama_model = st.text_input(
-            "Ollama model", value=os.environ.get("OLLAMA_MODEL", "llama3")
-        )
+        ollama_up = OllamaClient.is_available()
+        installed_models = OllamaClient.list_models() if ollama_up else []
+
+        if ollama_up and installed_models:
+            st.caption(f"🟢 Ollama Online · {len(installed_models)} model(s) ready")
+            model_options = installed_models + ["Custom..."]
+            selected_m = st.selectbox("Ollama model", model_options, index=0)
+            if selected_m == "Custom...":
+                ollama_model = st.text_input("Custom model tag", value=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:0.5b"))
+            else:
+                ollama_model = selected_m
+        elif ollama_up:
+            st.warning("🟡 Ollama Online, but no models installed. Run: `ollama pull qwen2.5-coder:0.5b`")
+            ollama_model = st.text_input("Ollama model", value=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:0.5b"))
+        else:
+            st.error("🔴 Ollama Offline — start it with `ollama serve`")
+            ollama_model = st.text_input("Ollama model", value=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:0.5b"))
+
         st.markdown(
-            '<div class="conf-local">🟢 Confidentiality: 100% Local (Ollama)</div>',
+            f'<div class="conf-local">🟢 Confidentiality: 100% Local (Ollama · {ollama_model})</div>',
             unsafe_allow_html=True,
         )
     else:
@@ -402,7 +418,17 @@ prog = st.session_state.get("progress") or {}
 result: PipelineResult | None = st.session_state.get("result")
 
 active_dsl = result.config.dsl_path.name if result else st.session_state.get("dsl_choice", "workflow_dsl")
-st.markdown(f"# 🔬 GrammaForge &nbsp; `{active_dsl}`")
+active_backend = result.config.backend if result else backend
+backend_pill = (
+    '<span class="sim-badge">SIMULATED (MockClient)</span>'
+    if active_backend == "mock"
+    else (
+        f'<span class="badge-pass">🟢 LOCAL ({active_backend.upper()})</span>'
+        if active_backend == "ollama"
+        else '<span class="badge-fail">⚠️ REMOTE (OPENAI)</span>'
+    )
+)
+st.markdown(f"# 🔬 GrammaForge &nbsp; `{active_dsl}` &nbsp; {backend_pill}", unsafe_allow_html=True)
 st.caption("Grammar-guided, coverage-complete synthetic dataset engine for proprietary DSLs · CodeRed'26")
 
 if st.session_state["running"]:
@@ -432,6 +458,7 @@ tabs = st.tabs([
     "❌ Rejections",
     "🔬 Eval (A vs B)",
     "💾 Export",
+    "📜 Grammar & Spec",
 ])
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -565,9 +592,19 @@ with tabs[2]:
 
             if samples_data:
                 styles = sorted({s.get("metadata", {}).get("instruction_style", "terse") for s in samples_data})
-                style_filter = st.selectbox("Filter by instruction style", ["All"] + styles)
+                f_col1, f_col2 = st.columns([1, 2])
+                with f_col1:
+                    style_filter = st.selectbox("Filter by instruction style", ["All"] + styles)
+                with f_col2:
+                    search_q = st.text_input("Search instruction or program", placeholder="e.g. retry, SELECT, schedule...")
                 if style_filter != "All":
                     samples_data = [s for s in samples_data if s.get("metadata", {}).get("instruction_style") == style_filter]
+                if search_q.strip():
+                    q_low = search_q.strip().lower()
+                    samples_data = [
+                        s for s in samples_data
+                        if q_low in s.get("instruction", "").lower() or q_low in s.get("output", "").lower()
+                    ]
 
                 page_size = 8
                 total = len(samples_data)
@@ -744,5 +781,37 @@ with tabs[6]:
         _dl("📋 Download Full Run Report (JSON)", er.get("report", ""))
     else:
         st.info("Download buttons will appear here after generation.")
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# TAB 8 — Grammar & Spec Inspector
+# ═══════════════════════════════════════════════════════════════════════════════
+with tabs[7]:
+    inspect_dir = result.config.dsl_path if result else Path(f"examples/{st.session_state.get('dsl_choice', 'workflow_dsl')}")
+    g_path = inspect_dir / "grammar.lark"
+    s_path = inspect_dir / "spec.yaml"
+    seeds_dir = inspect_dir / "seeds"
+
+    st.caption(f"Inspecting `{inspect_dir}` — zero hardcoded language rules in engine.")
+    c_gram, c_spec = st.columns(2)
+    with c_gram:
+        st.subheader("grammar.lark")
+        if g_path.exists():
+            st.code(g_path.read_text(encoding="utf-8"), language="text")
+        else:
+            st.info("No grammar.lark found.")
+    with c_spec:
+        st.subheader("spec.yaml")
+        if s_path.exists():
+            st.code(s_path.read_text(encoding="utf-8"), language="yaml")
+        else:
+            st.info("No spec.yaml found.")
+
+    if seeds_dir.exists():
+        seed_files = sorted([p for p in seeds_dir.iterdir() if p.is_file()])
+        if seed_files:
+            with st.expander(f"Seed Programs ({len(seed_files)} files)"):
+                for sf in seed_files[:8]:
+                    st.markdown(f"**`{sf.name}`**")
+                    st.code(sf.read_text(encoding="utf-8"), language="text")
 
 # Done — no polling rerun loop needed

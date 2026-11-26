@@ -237,8 +237,9 @@ class Pipeline:
                 await asyncio.sleep(0)
                 self._update()
 
-        # Also mutate seeds to increase coverage diversity
-        for seed in seeds:
+        # Also mutate a bounded number of seeds to increase coverage diversity
+        seed_budget = min(len(seeds), max(1, self._cfg.n_samples // 5))
+        for seed in seeds[:seed_budget]:
             res = enricher.mutate_seed(seed, dsl_name)
             results.append(res)
 
