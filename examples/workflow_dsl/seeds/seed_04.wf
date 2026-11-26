@@ -1,0 +1,35 @@
+workflow log_aggregator {
+  var log_bucket = "prod-logs-2026" ;
+  var retention_days = 30 ;
+
+  on schedule ( "0 * * * *" ) {
+    run collect_logs ;
+    run compress_logs ;
+    run archive_logs ;
+  }
+
+  step collect_logs {
+    action fetch_records ( log_bucket ) ;
+    action filter_rows ( ) ;
+    log "Logs collected" ;
+  }
+
+  step compress_logs {
+    action transform_payload ( log_bucket ) ;
+    if ( retention_days > 7 ) {
+      action compute_hash ( ) ;
+    }
+  }
+
+  step archive_logs {
+    retry 1 times {
+      action write_output ( log_bucket ) ;
+    }
+  }
+
+  notify webhook {
+    to "https://monitor.internal/hooks/log-archive" ;
+    on_success ;
+    on_failure ;
+  }
+}

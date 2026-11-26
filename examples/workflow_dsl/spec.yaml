@@ -1,0 +1,25 @@
+name: workflow_dsl
+description: >
+  Automation workflow DSL with triggers (schedule, webhook, message),
+  steps (actions, conditions, retries), variables, and notifications.
+  Used for defining event-driven automation pipelines.
+
+semantic_rules:
+  - type: declared_before_use
+    declare_node: var_decl
+    use_node: var_ref
+    field: NAME
+
+  - type: unique_names
+    node: step_block
+    field: NAME
+
+  - type: value_range
+    node: retry_stmt
+    field: INT
+    min: 1
+    max: 10
+
+  - type: required_child
+    parent_node: workflow
+    child_node: step_block

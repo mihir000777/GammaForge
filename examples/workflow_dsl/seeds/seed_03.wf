@@ -1,0 +1,42 @@
+workflow payment_processor {
+  var payment_service = "stripe_gateway" ;
+  var timeout_secs = 30 ;
+  var currency = "USD" ;
+
+  on message ( "payment.initiated" ) {
+    run validate_payment ;
+    run charge_card ;
+    run send_receipt ;
+  }
+
+  step validate_payment {
+    action validate_input ( payment_service ) ;
+    if ( timeout_secs > 10 ) {
+      log "Timeout OK" ;
+    }
+  }
+
+  step charge_card {
+    retry 2 times {
+      action fetch_records ( currency ) ;
+      action transform_payload ( ) ;
+    }
+    log "Charge attempted" ;
+  }
+
+  step send_receipt {
+    action emit_event ( payment_service ) ;
+    action notify_team ( ) ;
+  }
+
+  notify email {
+    to "billing@company.com" ;
+    subject "Payment Processed" ;
+    on_success ;
+  }
+
+  notify pagerduty {
+    message "Payment pipeline failure" ;
+    on_failure ;
+  }
+}

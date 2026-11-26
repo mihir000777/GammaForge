@@ -1,0 +1,48 @@
+workflow ml_pipeline {
+  var model_name = "fraud_detector_v2" ;
+  var threshold = 0.85 ;
+  var dataset = "transactions_2026" ;
+
+  on schedule ( "0 4 * * 1" ) {
+    run fetch_data ;
+    run train_model ;
+    run evaluate_model ;
+    run deploy_model ;
+  }
+
+  step fetch_data {
+    action fetch_records ( dataset ) ;
+    action validate_input ( ) ;
+    log "Data fetched" ;
+  }
+
+  step train_model {
+    action transform_payload ( model_name ) ;
+    log "Training started" ;
+  }
+
+  step evaluate_model {
+    if ( threshold > 0 ) {
+      action compute_hash ( model_name ) ;
+      action cache_result ( ) ;
+    }
+    log "Evaluation done" ;
+  }
+
+  step deploy_model {
+    retry 2 times {
+      action emit_event ( model_name ) ;
+    }
+  }
+
+  notify slack {
+    to "#ml-ops" ;
+    message "Model deployed successfully" ;
+    on_success ;
+  }
+
+  notify pagerduty {
+    message "ML pipeline failure" ;
+    on_failure ;
+  }
+}

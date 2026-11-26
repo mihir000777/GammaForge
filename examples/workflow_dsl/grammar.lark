@@ -1,0 +1,79 @@
+// workflow_dsl/grammar.lark
+// Automation workflow DSL — ~30 rules
+// Triggers, steps, conditions, variables, retries, notifications
+// Amendment: %ignore WS so tokens can be joined with spaces
+
+%ignore /\s+/
+%ignore /\/\/[^\n]*/   // line comments
+
+// ── Top level ────────────────────────────────────────────────────────
+start       : workflow+
+workflow    : "workflow" NAME "{" workflow_body* "}"
+workflow_body : var_decl
+              | trigger_block
+              | step_block
+              | notify_block
+
+// ── Variables ────────────────────────────────────────────────────────
+var_decl    : "var" NAME "=" expr ";"
+var_ref     : NAME
+
+// ── Triggers ─────────────────────────────────────────────────────────
+trigger_block : "on" trigger_event "{" step_ref* "}"
+trigger_event : schedule_trigger
+              | webhook_trigger
+              | message_trigger
+schedule_trigger : "schedule" "(" ESCAPED_STRING ")"
+webhook_trigger  : "webhook" "(" ESCAPED_STRING ")"
+message_trigger  : "message" "(" ESCAPED_STRING ")"
+step_ref    : "run" NAME ";"
+
+// ── Steps ─────────────────────────────────────────────────────────────
+step_block  : "step" NAME "{" step_body* "}"
+step_body   : action_stmt
+            | condition_stmt
+            | retry_stmt
+            | log_stmt
+            | var_assign
+            | call_stmt
+
+action_stmt  : "action" NAME "(" arg_list? ")" ";"
+call_stmt    : "call" NAME "." NAME "(" arg_list? ")" ";"
+log_stmt     : "log" ESCAPED_STRING ";"
+var_assign   : NAME "=" expr ";"
+arg_list     : expr ("," expr)*
+
+// ── Retry ─────────────────────────────────────────────────────────────
+retry_stmt  : "retry" INT "times" "{" step_body* "}"
+
+// ── Conditions ────────────────────────────────────────────────────────
+condition_stmt : "if" "(" condition ")" "{" step_body* "}" else_clause?
+else_clause    : "else" "{" step_body* "}"
+condition      : expr compare_op expr
+              | expr
+compare_op  : "==" | "!=" | "<" | ">" | "<=" | ">="
+
+// ── Notifications ─────────────────────────────────────────────────────
+notify_block : "notify" notify_channel "{" notify_body* "}"
+notify_channel : "email" | "slack" | "pagerduty" | "webhook"
+notify_body  : "to" ESCAPED_STRING ";"
+             | "subject" ESCAPED_STRING ";"
+             | "message" ESCAPED_STRING ";"
+             | "on_failure" ";"
+             | "on_success" ";"
+
+// ── Expressions ───────────────────────────────────────────────────────
+expr        : ESCAPED_STRING
+            | INT
+            | FLOAT
+            | "true"
+            | "false"
+            | var_ref
+            | func_call
+func_call   : NAME "(" arg_list? ")"
+
+// ── Terminals ─────────────────────────────────────────────────────────
+NAME        : /[a-zA-Z_][a-zA-Z0-9_]*/
+%import common.ESCAPED_STRING
+%import common.INT
+%import common.FLOAT

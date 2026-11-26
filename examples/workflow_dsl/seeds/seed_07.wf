@@ -1,0 +1,38 @@
+workflow data_quality_check {
+  var table_name = "customer_events" ;
+  var null_threshold = 5 ;
+  var row_min = 100 ;
+
+  on schedule ( "30 6 * * *" ) {
+    run profile_data ;
+    run check_nulls ;
+    run check_counts ;
+  }
+
+  step profile_data {
+    action fetch_records ( table_name ) ;
+    action compute_hash ( ) ;
+    log "Profiling done" ;
+  }
+
+  step check_nulls {
+    if ( null_threshold > 0 ) {
+      action filter_rows ( table_name ) ;
+      action validate_input ( null_threshold ) ;
+    }
+  }
+
+  step check_counts {
+    if ( row_min > 0 ) {
+      action aggregate_counts ( table_name ) ;
+    }
+    log "Count check done" ;
+  }
+
+  notify email {
+    to "dq-team@company.com" ;
+    subject "Data Quality Report" ;
+    on_success ;
+    on_failure ;
+  }
+}

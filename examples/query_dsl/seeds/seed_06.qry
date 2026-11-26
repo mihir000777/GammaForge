@@ -1,0 +1,1 @@
+WITH monthly_revenue AS ( SELECT MONTH ( created_at ) AS month , SUM ( amount ) AS revenue FROM orders WHERE status = "completed" GROUP BY MONTH ( created_at ) ) SELECT month , revenue FROM monthly_revenue ORDER BY revenue DESC LIMIT 12 ;

@@ -1,0 +1,37 @@
+workflow daily_etl {
+  var source_table = "orders" ;
+  var dest_table = "analytics_orders" ;
+  var batch_size = 1000 ;
+
+  on schedule ( "0 2 * * *" ) {
+    run extract_step ;
+    run transform_step ;
+    run load_step ;
+  }
+
+  step extract_step {
+    action fetch_records ( source_table ) ;
+    log "Extracting from source" ;
+  }
+
+  step transform_step {
+    action validate_input ( batch_size ) ;
+    if ( batch_size > 0 ) {
+      action transform_payload ( ) ;
+    }
+  }
+
+  step load_step {
+    retry 3 times {
+      action write_output ( dest_table ) ;
+    }
+    log "Load complete" ;
+  }
+
+  notify email {
+    to "data-team@company.com" ;
+    subject "Daily ETL Complete" ;
+    on_success ;
+    on_failure ;
+  }
+}

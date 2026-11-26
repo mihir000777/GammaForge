@@ -1,0 +1,1 @@
+SELECT DISTINCT r . region , COUNT ( c . id ) AS customer_count FROM regions r LEFT JOIN customers c ON r . id = c . region_id WHERE c . tier = "premium" GROUP BY r . region HAVING COUNT ( c . id ) >= 5 ORDER BY customer_count DESC LIMIT 20 ;

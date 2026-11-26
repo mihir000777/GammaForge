@@ -1,0 +1,35 @@
+workflow api_sync {
+  var source_api = "https://api.partner.com/v2/data" ;
+  var dest_store = "warehouse_staging" ;
+  var page_size = 500 ;
+
+  on schedule ( "*/15 * * * *" ) {
+    run paginate_source ;
+    run upsert_dest ;
+  }
+
+  on webhook ( "/sync/trigger" ) {
+    run paginate_source ;
+    run upsert_dest ;
+  }
+
+  step paginate_source {
+    action fetch_records ( source_api ) ;
+    action validate_input ( page_size ) ;
+    log "Fetched page" ;
+  }
+
+  step upsert_dest {
+    retry 3 times {
+      action transform_payload ( dest_store ) ;
+      action write_output ( dest_store ) ;
+    }
+    action cache_result ( ) ;
+  }
+
+  notify slack {
+    to "#data-sync" ;
+    message "API sync complete" ;
+    on_success ;
+  }
+}

@@ -1,0 +1,89 @@
+// query_dsl/grammar.lark
+// Structured query DSL — ~30 rules
+// SELECT, FROM, WHERE, JOIN, GROUP BY, ORDER BY, LIMIT with types
+// Amendment: %ignore WS so tokens can be joined with spaces
+
+%ignore /\s+/
+%ignore /\/\/[^\n]*/
+
+// ── Top level ─────────────────────────────────────────────────────────
+start       : query ";"?
+query       : with_clause? select_clause from_clause join_clause* where_clause? group_clause? having_clause? order_clause? limit_clause?
+
+// ── WITH (CTE) ────────────────────────────────────────────────────────
+with_clause : "WITH" cte_def ("," cte_def)*
+cte_def     : NAME "AS" "(" query ")"
+
+// ── SELECT ────────────────────────────────────────────────────────────
+select_clause : "SELECT" select_modifier? column_list
+select_modifier : "DISTINCT" | "ALL"
+column_list : column_expr ("," column_expr)*
+column_expr : expr alias?
+            | "*"
+alias       : "AS" NAME
+
+// ── FROM ──────────────────────────────────────────────────────────────
+from_clause : "FROM" table_ref
+table_ref   : NAME alias?
+            | "(" query ")" alias
+
+// ── JOIN ──────────────────────────────────────────────────────────────
+join_clause : join_type "JOIN" table_ref "ON" condition
+join_type   : "INNER" | "LEFT" | "RIGHT" | "FULL OUTER" | "CROSS"
+
+// ── WHERE ─────────────────────────────────────────────────────────────
+where_clause  : "WHERE" condition
+condition     : expr compare_op expr
+              | condition logical_op condition
+              | "NOT" condition
+              | "(" condition ")"
+              | expr "IN" "(" value_list ")"
+              | expr "BETWEEN" expr "AND" expr
+              | expr "IS" "NULL"
+              | expr "IS" "NOT" "NULL"
+              | expr "LIKE" ESCAPED_STRING
+compare_op  : "=" | "!=" | "<>" | "<" | ">" | "<=" | ">="
+logical_op  : "AND" | "OR"
+value_list  : expr ("," expr)*
+
+// ── GROUP BY ─────────────────────────────────────────────────────────
+group_clause  : "GROUP" "BY" expr ("," expr)*
+having_clause : "HAVING" condition
+
+// ── ORDER BY ─────────────────────────────────────────────────────────
+order_clause  : "ORDER" "BY" order_item ("," order_item)*
+order_item    : expr order_dir?
+order_dir     : "ASC" | "DESC"
+
+// ── LIMIT / OFFSET ───────────────────────────────────────────────────
+limit_clause  : "LIMIT" INT offset_clause?
+offset_clause : "OFFSET" INT
+
+// ── Expressions ───────────────────────────────────────────────────────
+expr        : literal
+            | column_ref
+            | agg_expr
+            | expr arith_op expr
+            | func_expr
+            | "(" expr ")"
+column_ref  : NAME "." NAME
+            | NAME
+agg_expr    : agg_func "(" agg_arg ")"
+agg_func    : "COUNT" | "SUM" | "AVG" | "MIN" | "MAX"
+agg_arg     : "*" | expr
+func_expr   : NAME "(" expr_list? ")"
+expr_list   : expr ("," expr)*
+arith_op    : "+" | "-" | "*" | "/"
+
+literal     : ESCAPED_STRING
+            | INT
+            | FLOAT
+            | "NULL"
+            | "TRUE"
+            | "FALSE"
+
+// ── Terminals ─────────────────────────────────────────────────────────
+NAME        : /[a-zA-Z_][a-zA-Z0-9_]*/
+%import common.ESCAPED_STRING
+%import common.INT
+%import common.FLOAT

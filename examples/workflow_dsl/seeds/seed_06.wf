@@ -1,0 +1,42 @@
+workflow incident_responder {
+  var severity = "critical" ;
+  var escalation_wait = 5 ;
+
+  on message ( "alert.fired" ) {
+    run triage ;
+    run escalate ;
+    run resolve ;
+  }
+
+  step triage {
+    action fetch_records ( severity ) ;
+    if ( escalation_wait > 0 ) {
+      action validate_input ( ) ;
+    }
+    log "Triage complete" ;
+  }
+
+  step escalate {
+    action notify_team ( severity ) ;
+    retry 1 times {
+      action emit_event ( ) ;
+    }
+  }
+
+  step resolve {
+    action process_logs ( ) ;
+    action write_output ( ) ;
+    log "Incident resolved" ;
+  }
+
+  notify pagerduty {
+    message "Incident response triggered" ;
+    on_failure ;
+  }
+
+  notify slack {
+    to "#incident-response" ;
+    message "Alert resolved" ;
+    on_success ;
+  }
+}

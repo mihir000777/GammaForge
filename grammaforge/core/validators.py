@@ -1,0 +1,232 @@
+"""
+grammaforge/core/validators.py
+
+Generic semantic validator driven by spec.yaml.
+Operates on Lark parse trees using rule names from the spec.
+No DSL-specific logic is hardcoded here.
+
+Supported rule types:
+  - declared_before_use
+  - unique_names
+  - type_check
+  - value_range
+  - required_child
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+import lark
+from lark import Tree, Token
+
+
+class SemanticValidator:
+    """
+    Loads semantic rules from spec.yaml and validates a parse tree.
+    Returns a list of error strings; empty list = all checks passed.
+    """
+
+    def __init__(self, spec_path: Path) -> None:
+        self._spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+        self._rules: list[dict] = self._spec.get("semantic_rules", [])
+        self.description: str = self._spec.get("description", "")
+        self.dsl_name: str = self._spec.get("name", spec_path.parent.name)
+
+    # ------------------------------------------------------------------
+    # Public
+    # ------------------------------------------------------------------
+
+    def validate(self, tree: lark.Tree, source: str) -> list[str]:
+        """Run all semantic rules; return list of errors (empty = pass)."""
+        errors: list[str] = []
+        for rule in self._rules:
+            rtype = rule.get("type", "")
+            try:
+                if rtype == "declared_before_use":
+                    errors.extend(self._check_declared_before_use(tree, rule))
+                elif rtype == "unique_names":
+                    errors.extend(self._check_unique_names(tree, rule))
+                elif rtype == "type_check":
+                    errors.extend(self._check_type_check(tree, rule))
+                elif rtype == "value_range":
+                    errors.extend(self._check_value_range(tree, rule))
+                elif rtype == "required_child":
+                    errors.extend(self._check_required_child(tree, rule))
+                # Unknown rule types are silently skipped
+            except Exception as exc:  # noqa: BLE001
+                errors.append(f"[validator-error] {rtype}: {exc}")
+        return errors
+
+    # ------------------------------------------------------------------
+    # Rule implementations
+    # ------------------------------------------------------------------
+
+    def _check_declared_before_use(self, tree: lark.Tree, rule: dict) -> list[str]:
+        """
+        Every identifier used in a 'use_node' must have been declared
+        in a 'declare_node' earlier in the program (document order).
+        """
+        declare_node: str = rule["declare_node"]
+        use_node: str = rule["use_node"]
+        field: str = rule.get("field", "name")
+
+        declared: set[str] = set()
+        errors: list[str] = []
+
+        for subtree in tree.iter_subtrees_topdown():
+            if subtree.data == declare_node:
+                name = self._get_field(subtree, field)
+                if name:
+                    declared.add(name)
+            elif subtree.data == use_node:
+                name = self._get_field(subtree, field)
+                if name and name not in declared:
+                    errors.append(
+                        f"[declared_before_use] '{name}' used in '{use_node}' "
+                        f"before declaration in '{declare_node}'"
+                    )
+        return errors
+
+    def _check_unique_names(self, tree: lark.Tree, rule: dict) -> list[str]:
+        """
+        Within a scope, all values of 'field' under 'node' must be unique.
+        """
+        node: str = rule["node"]
+        field: str = rule.get("field", "name")
+
+        seen: list[str] = []
+        errors: list[str] = []
+
+        for subtree in tree.iter_subtrees_topdown():
+            if subtree.data == node:
+                name = self._get_field(subtree, field)
+                if name:
+                    if name in seen:
+                        errors.append(
+                            f"[unique_names] Duplicate {node} name: '{name}'"
+                        )
+                    else:
+                        seen.append(name)
+        return errors
+
+    def _check_type_check(self, tree: lark.Tree, rule: dict) -> list[str]:
+        """
+        For each operator_node, check that operand types match the type_table.
+        type_table: {operator_value: [allowed_operand_types, ...]}
+        """
+        operator_node: str = rule["operator_node"]
+        operand_nodes: list[str] = rule.get("operand_nodes", [])
+        type_table: dict = rule.get("type_table", {})
+
+        errors: list[str] = []
+
+        for subtree in tree.iter_subtrees_topdown():
+            if subtree.data == operator_node:
+                op_val = self._get_first_token(subtree)
+                if op_val and op_val in type_table:
+                    allowed = type_table[op_val]
+                    for opnd_name in operand_nodes:
+                        for opnd_tree in subtree.find_data(opnd_name):
+                            opnd_type = self._get_first_token(opnd_tree)
+                            if opnd_type and opnd_type not in allowed:
+                                errors.append(
+                                    f"[type_check] Operator '{op_val}' "
+                                    f"got disallowed operand type '{opnd_type}'"
+                                )
+        return errors
+
+    def _check_value_range(self, tree: lark.Tree, rule: dict) -> list[str]:
+        """
+        For each occurrence of 'node', the first INT/FLOAT token must be
+        within [min, max].
+        """
+        node: str = rule["node"]
+        min_val: float = rule.get("min", float("-inf"))
+        max_val: float = rule.get("max", float("inf"))
+
+        errors: list[str] = []
+
+        for subtree in tree.iter_subtrees_topdown():
+            if subtree.data == node:
+                for token in subtree.scan_values(lambda t: True):
+                    try:
+                        val = float(token)
+                        if not (min_val <= val <= max_val):
+                            errors.append(
+                                f"[value_range] {node} value {val} "
+                                f"out of range [{min_val}, {max_val}]"
+                            )
+                    except (ValueError, TypeError):
+                        pass  # non-numeric tokens ignored
+        return errors
+
+    def _check_required_child(self, tree: lark.Tree, rule: dict) -> list[str]:
+        """
+        Each occurrence of 'parent_node' must contain at least one 'child_node'.
+        """
+        parent_node: str = rule["parent_node"]
+        child_node: str = rule["child_node"]
+
+        errors: list[str] = []
+
+        for subtree in tree.iter_subtrees_topdown():
+            if subtree.data == parent_node:
+                found = any(subtree.find_data(child_node))
+                if not found:
+                    errors.append(
+                        f"[required_child] '{parent_node}' must contain "
+                        f"at least one '{child_node}'"
+                    )
+        return errors
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+
+    def _get_field(self, subtree: lark.Tree, field: str) -> str | None:
+        """
+        Try to find a child token or subtree matching 'field' by name.
+        Falls back to the first CNAME/NAME/IDENT-like token.
+        """
+        # 1. Direct token children whose type matches field
+        for child in subtree.children:
+            if isinstance(child, Token):
+                if child.type.lower() == field or child.type in (
+                    "CNAME", "NAME", "IDENT", "IDENTIFIER"
+                ):
+                    return str(child)
+
+        # 2. Subtree whose data matches field
+        for child in subtree.children:
+            if isinstance(child, Tree) and child.data == field:
+                return self._get_first_token(child)
+
+        return None
+
+    def _get_first_token(self, subtree: lark.Tree) -> str | None:
+        for tok in subtree.scan_values(lambda _: True):
+            return tok
+        return None
+
+    def spec_declare_rules(self) -> dict[str, str]:
+        """
+        Returns {rule_name: category} for declared_before_use specs.
+        Used by the sampler for symbol-table awareness.
+        """
+        result: dict[str, str] = {}
+        for rule in self._rules:
+            if rule.get("type") == "declared_before_use":
+                result[rule["declare_node"]] = rule.get("field", "name")
+        return result
+
+    def spec_use_rules(self) -> dict[str, str]:
+        """
+        Returns {rule_name: category} for use-nodes from declared_before_use specs.
+        """
+        result: dict[str, str] = {}
+        for rule in self._rules:
+            if rule.get("type") == "declared_before_use":
+                result[rule["use_node"]] = rule.get("field", "name")
+        return result

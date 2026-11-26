@@ -1,0 +1,1 @@
+SELECT * FROM audit_log WHERE action IN ( "create" , "update" , "delete" ) AND user_id IS NOT NULL ORDER BY timestamp DESC LIMIT 1000 ;

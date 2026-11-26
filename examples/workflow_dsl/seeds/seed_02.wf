@@ -1,0 +1,32 @@
+workflow user_onboarding {
+  var welcome_msg = "Welcome to the platform" ;
+  var max_retries = 3 ;
+
+  on webhook ( "/api/hooks/user-created" ) {
+    run send_welcome ;
+    run setup_account ;
+  }
+
+  step send_welcome {
+    action notify_team ( welcome_msg ) ;
+    log "Welcome email sent" ;
+  }
+
+  step setup_account {
+    action validate_input ( ) ;
+    retry 3 times {
+      action process_logs ( ) ;
+    }
+    if ( max_retries > 1 ) {
+      action cache_result ( ) ;
+    } else {
+      log "Retries exhausted" ;
+    }
+  }
+
+  notify slack {
+    to "#onboarding-alerts" ;
+    message "New user onboarded successfully" ;
+    on_success ;
+  }
+}
