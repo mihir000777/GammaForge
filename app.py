@@ -32,41 +32,151 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# ── Custom CSS ───────────────────────────────────────────────────────────────
+# ── Custom CSS (Space/Plus Jakarta Sans + JetBrains Mono, restrained slate + emerald) ──
 st.markdown("""
 <style>
-  .stApp { background-color: #0b0e14; color: #e6edf3; }
-  section[data-testid="stSidebar"] { background-color: #111622; border-right: 1px solid #1f2937; }
-  .kpi-card {
-    background: linear-gradient(145deg, #161b28, #111520);
-    border: 1px solid #263044;
-    border-radius: 12px;
-    padding: 14px 16px;
-    text-align: center;
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+  html, body, [class*="css"] {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   }
-  .kpi-val { font-size: 28px; font-weight: 700; color: #60a5fa; line-height: 1.2; }
-  .kpi-lbl { font-size: 12px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.05em; }
+  code, pre, .mono {
+    font-family: 'JetBrains Mono', monospace !important;
+  }
+
+  .stApp {
+    background-color: #0c0f16;
+    color: #e6edf3;
+  }
+  .block-container {
+    max-width: 1380px;
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+  }
+  section[data-testid="stSidebar"] {
+    background-color: #10141e;
+    border-right: 1px solid #1d2433;
+  }
+
+  /* Header & Typography */
+  h1, h2, h3 {
+    color: #f0f4f8;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+  }
+  .gf-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .gf-title {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: #f0f4f8;
+    margin: 0;
+    line-height: 1.1;
+  }
+  .gf-dsl-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: #10b981;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 6px;
+    padding: 3px 10px;
+  }
+
+  /* KPI Cards */
+  .kpi-card {
+    background: #131722;
+    border: 1px solid #1d2433;
+    border-radius: 10px;
+    padding: 16px 18px;
+    text-align: left;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+    box-shadow: 0 4px 16px rgba(6, 10, 18, 0.45);
+  }
+  .kpi-card:hover {
+    border-color: #2d384d;
+    transform: translateY(-1px);
+  }
+  .kpi-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 26px;
+    font-weight: 600;
+    color: #f0f4f8;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .kpi-val-accent { color: #10b981; }
+  .kpi-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: #8b949e;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* Status & Confidentiality Badges */
   .badge-pass {
-    background: #064e3b; color: #34d399; border: 1px solid #059669;
-    border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600;
+    background: rgba(16, 185, 129, 0.12); color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 5px; padding: 2px 8px; font-size: 11px; font-weight: 600;
+    letter-spacing: 0.02em;
   }
   .badge-fail {
-    background: #450a0a; color: #f87171; border: 1px solid #dc2626;
-    border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600;
+    background: rgba(239, 68, 68, 0.12); color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    border-radius: 5px; padding: 2px 8px; font-size: 11px; font-weight: 600;
+    letter-spacing: 0.02em;
   }
   .sim-badge {
-    background: #422006; color: #fbbf24; border: 1px solid #d97706;
-    border-radius: 6px; padding: 3px 10px; font-size: 12px; font-weight: 700;
+    background: rgba(245, 158, 11, 0.12); color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: 5px; padding: 3px 10px; font-size: 11px; font-weight: 600;
+    letter-spacing: 0.03em;
   }
   .conf-local {
-    background: #052e16; color: #4ade80; border: 1px solid #16a34a;
-    border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600;
+    background: rgba(16, 185, 129, 0.08); color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 500;
   }
   .conf-remote {
-    background: #431407; color: #fb923c; border: 1px solid #ea580c;
-    border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600;
+    background: rgba(245, 158, 11, 0.1); color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 500;
   }
-  h1, h2, h3 { color: #e2e8f0; }
+
+  /* Interactive Button Transitions */
+  .stButton > button {
+    transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+  }
+  .stButton > button:active {
+    transform: scale(0.98) !important;
+  }
+
+  /* Tabs refinement */
+  .stTabs [data-baseweb="tab-list"] {
+    gap: 6px;
+    border-bottom: 1px solid #1d2433;
+  }
+  .stTabs [data-baseweb="tab"] {
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #8b949e;
+  }
+  .stTabs [aria-selected="true"] {
+    color: #f0f4f8 !important;
+    border-bottom-color: #10b981 !important;
+  }
 </style>
 """, unsafe_allow_html=True)
 
@@ -215,7 +325,7 @@ if st.session_state["result"] is None and not st.session_state["running"]:
 
 # ── Sidebar ──────────────────────────────────────────────────────────────────
 with st.sidebar:
-    st.markdown("## 🔬 GrammaForge")
+    st.markdown("### GrammaForge")
     st.caption("Grammar-guided synthetic data engine")
     st.divider()
 
@@ -432,37 +542,44 @@ backend_pill = (
         else '<span class="badge-fail">⚠️ REMOTE (OPENAI)</span>'
     )
 )
-st.markdown(f"# 🔬 GrammaForge &nbsp; `{active_dsl}` &nbsp; {backend_pill}", unsafe_allow_html=True)
-st.caption("Grammar-guided, coverage-complete synthetic dataset engine for proprietary DSLs · CodeRed'26")
+st.markdown(
+    f'<div class="gf-header">'
+    f'<h1 class="gf-title">GrammaForge</h1>'
+    f'<span class="gf-dsl-pill">{active_dsl}</span>'
+    f'{backend_pill}'
+    f'</div>',
+    unsafe_allow_html=True,
+)
+st.caption("Grammar-guided, coverage-complete synthetic dataset engine for proprietary DSLs")
 
 if st.session_state["running"]:
-    st.info(f"⏳ Pipeline running — current stage: **{prog.get('stage', 'ingest').upper()}**")
+    st.info(f"Pipeline running — current stage: **{prog.get('stage', 'ingest').upper()}**")
 
 k1, k2, k3, k4, k5 = st.columns(5)
 with k1:
     st.markdown(f'<div class="kpi-card"><div class="kpi-val">{prog.get("generated", 0)}</div><div class="kpi-lbl">Generated</div></div>', unsafe_allow_html=True)
 with k2:
-    st.markdown(f'<div class="kpi-card"><div class="kpi-val" style="color:#4ade80;">{prog.get("accepted", 0)}</div><div class="kpi-lbl">Accepted</div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpi-card"><div class="kpi-val kpi-val-accent">{prog.get("accepted", 0)}</div><div class="kpi-lbl">Accepted</div></div>', unsafe_allow_html=True)
 with k3:
-    st.markdown(f'<div class="kpi-card"><div class="kpi-val" style="color:#f87171;">{prog.get("rejected", 0)}</div><div class="kpi-lbl">Rejected</div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpi-card"><div class="kpi-val">{prog.get("rejected", 0)}</div><div class="kpi-lbl">Rejected</div></div>', unsafe_allow_html=True)
 with k4:
-    st.markdown(f'<div class="kpi-card"><div class="kpi-val" style="color:#fbbf24;">{prog.get("retried", 0)}</div><div class="kpi-lbl">Retried</div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpi-card"><div class="kpi-val">{prog.get("retried", 0)}</div><div class="kpi-lbl">Retried</div></div>', unsafe_allow_html=True)
 with k5:
     cov = prog.get("coverage_pct", 0.0)
-    st.markdown(f'<div class="kpi-card"><div class="kpi-val" style="color:#38bdf8;">{cov:.1f}%</div><div class="kpi-lbl">Grammar Coverage</div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpi-card"><div class="kpi-val kpi-val-accent">{cov:.1f}%</div><div class="kpi-lbl">Grammar Coverage</div></div>', unsafe_allow_html=True)
 
 st.write("")
 
 # ── Tabs ─────────────────────────────────────────────────────────────────────
 tabs = st.tabs([
-    "🗺️ Coverage (Hero)",
-    "🚀 Pipeline",
-    "📋 Samples",
-    "📊 Diversity",
-    "❌ Rejections",
-    "🔬 Eval (A vs B)",
-    "💾 Export",
-    "📜 Grammar & Spec",
+    "Coverage",
+    "Pipeline",
+    "Samples",
+    "Diversity",
+    "Rejections",
+    "Eval (A vs B)",
+    "Export",
+    "Grammar & Spec",
 ])
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -485,7 +602,7 @@ with tabs[0]:
                 title={"text": f"Alternatives Covered ({covered_alts}/{len(keys)})", "font": {"color": "#93c5fd", "size": 15}},
                 gauge={
                     "axis": {"range": [0, 100], "tickcolor": "#93c5fd"},
-                    "bar": {"color": "#4ade80" if cov_pct >= 80 else "#fbbf24"},
+                    "bar": {"color": "#10b981" if cov_pct >= 80 else "#fbbf24"},
                     "steps": [
                         {"range": [0, 50], "color": "#161b28"},
                         {"range": [50, 80], "color": "#1e293b"},
@@ -495,7 +612,7 @@ with tabs[0]:
                 },
                 number={"suffix": "%", "font": {"color": "#e6edf3"}},
             ))
-            fig_gauge.update_layout(paper_bgcolor="#0b0e14", font_color="#e6edf3", height=270, margin=dict(t=45, b=15, l=35, r=35))
+            fig_gauge.update_layout(paper_bgcolor="#0c0f16", font_color="#e6edf3", height=270, margin=dict(t=45, b=15, l=35, r=35))
             st.plotly_chart(fig_gauge, width="stretch")
 
         with col_s:
@@ -509,13 +626,13 @@ with tabs[0]:
             fig_rule = go.Figure(go.Bar(
                 x=r_names,
                 y=r_vals,
-                marker_color=["#4ade80" if v > 0 else "#f87171" for v in r_vals],
+                marker_color=["#10b981" if v > 0 else "#f87171" for v in r_vals],
                 hovertemplate="Rule %{x}: %{y} hits<extra></extra>",
             ))
             fig_rule.update_layout(
                 title="Hits by Grammar Rule",
-                paper_bgcolor="#0b0e14",
-                plot_bgcolor="#111622",
+                paper_bgcolor="#0c0f16",
+                plot_bgcolor="#131722",
                 font_color="#e6edf3",
                 height=270,
                 margin=dict(t=40, b=60, l=40, r=10),
@@ -524,7 +641,7 @@ with tabs[0]:
             st.plotly_chart(fig_rule, width="stretch")
 
         # Full per-alternative bar chart
-        colors = ["#4ade80" if v > 0 else "#f87171" for v in counts]
+        colors = ["#10b981" if v > 0 else "#f87171" for v in counts]
         fig_hm = go.Figure(go.Bar(
             x=keys,
             y=counts,
@@ -535,8 +652,8 @@ with tabs[0]:
             title="Per-Alternative Coverage Heatmap (Green = Hit, Red = Uncovered)",
             xaxis_title="Alternative (rule:index)",
             yaxis_title="Hits",
-            paper_bgcolor="#0b0e14",
-            plot_bgcolor="#111622",
+            paper_bgcolor="#0c0f16",
+            plot_bgcolor="#131722",
             font_color="#e6edf3",
             height=340,
             xaxis={"tickangle": -45},
@@ -682,18 +799,18 @@ with tabs[3]:
 
             col1, col2 = st.columns(2)
             with col1:
-                fig_d = px.histogram(x=depths, nbins=15, title="AST Depth Distribution", color_discrete_sequence=["#4ade80"], labels={"x": "AST Depth", "y": "Count"})
-                fig_d.update_layout(paper_bgcolor="#0b0e14", plot_bgcolor="#111622", font_color="#e6edf3")
+                fig_d = px.histogram(x=depths, nbins=15, title="AST Depth Distribution", color_discrete_sequence=["#10b981"], labels={"x": "AST Depth", "y": "Count"})
+                fig_d.update_layout(paper_bgcolor="#0c0f16", plot_bgcolor="#131722", font_color="#e6edf3")
                 st.plotly_chart(fig_d, width="stretch")
             with col2:
                 fig_l = px.histogram(x=lengths, nbins=15, title="Program Token Length Distribution", color_discrete_sequence=["#60a5fa"], labels={"x": "Tokens", "y": "Count"})
-                fig_l.update_layout(paper_bgcolor="#0b0e14", plot_bgcolor="#111622", font_color="#e6edf3")
+                fig_l.update_layout(paper_bgcolor="#0c0f16", plot_bgcolor="#131722", font_color="#e6edf3")
                 st.plotly_chart(fig_l, width="stretch")
 
             style_counts = report.get("instruction_style_counts", {})
             if style_counts:
                 fig_pie = px.pie(names=list(style_counts.keys()), values=list(style_counts.values()), title="Instruction Style Mix")
-                fig_pie.update_layout(paper_bgcolor="#0b0e14", font_color="#e6edf3")
+                fig_pie.update_layout(paper_bgcolor="#0c0f16", font_color="#e6edf3")
                 st.plotly_chart(fig_pie, width="stretch")
         else:
             st.info("No diversity stats available for this run.")
@@ -717,8 +834,8 @@ with tabs[4]:
             title="Rejection Breakdown by Cause",
             xaxis_title="Cause",
             yaxis_title="Count",
-            paper_bgcolor="#0b0e14",
-            plot_bgcolor="#111622",
+            paper_bgcolor="#0c0f16",
+            plot_bgcolor="#131722",
             font_color="#e6edf3",
             height=380,
         )
@@ -748,13 +865,13 @@ with tabs[5]:
         fig_eval = go.Figure()
         cats = ["Syntax Valid %", "Semantic Valid %"]
         fig_eval.add_trace(go.Bar(name="Prompt A (Grammar Desc Only)", x=cats, y=[er.get("prompt_a_syntax_pct", 0), er.get("prompt_a_semantic_pct", 0)], marker_color="#f87171"))
-        fig_eval.add_trace(go.Bar(name="Prompt B (Few-Shot Verified)", x=cats, y=[er.get("prompt_b_syntax_pct", 0), er.get("prompt_b_semantic_pct", 0)], marker_color="#4ade80"))
+        fig_eval.add_trace(go.Bar(name="Prompt B (Few-Shot Verified)", x=cats, y=[er.get("prompt_b_syntax_pct", 0), er.get("prompt_b_semantic_pct", 0)], marker_color="#10b981"))
         fig_eval.update_layout(
             title="Held-Out Val Evaluation: Prompt A vs Prompt B" + (" [SIMULATED]" if is_sim else ""),
             barmode="group",
             yaxis={"title": "% Valid", "range": [0, 110]},
-            paper_bgcolor="#0b0e14",
-            plot_bgcolor="#111622",
+            paper_bgcolor="#0c0f16",
+            plot_bgcolor="#131722",
             font_color="#e6edf3",
             height=380,
         )
