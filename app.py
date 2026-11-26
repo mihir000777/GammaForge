@@ -79,6 +79,7 @@ def _init_state() -> None:
         "progress": {},
         "event_queue": None,
         "dsl_choice": "workflow_dsl",
+        "dsl_select_widget": "workflow_dsl",
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -218,7 +219,7 @@ with st.sidebar:
     st.caption("Grammar-guided synthetic data engine")
     st.divider()
 
-    # DSL selector (apply any Swap DSL sync before widget instantiation)
+    # DSL selector (applied via dsl_select_widget before widget instantiation)
     if "pending_dsl_sync" in st.session_state:
         st.session_state["dsl_select_widget"] = st.session_state.pop("pending_dsl_sync")
     dsl_options = {
@@ -229,7 +230,6 @@ with st.sidebar:
     dsl_choice = st.selectbox(
         "🗂 Select DSL",
         list(dsl_options.keys()),
-        index=list(dsl_options.keys()).index(st.session_state.get("dsl_choice", "workflow_dsl")),
         key="dsl_select_widget",
     )
     st.session_state["dsl_choice"] = dsl_choice

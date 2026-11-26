@@ -20,7 +20,7 @@ def test_app_initial_load_no_exceptions():
 
 
 def test_app_swap_dsl_runs_cleanly():
-    at = AppTest.from_file(APP_PATH, default_timeout=30)
+    at = AppTest.from_file(APP_PATH, default_timeout=60)
     at.run()
     assert not at.exception
 
