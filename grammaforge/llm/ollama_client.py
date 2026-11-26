@@ -8,6 +8,7 @@ Data never leaves the machine — is_local = True.
 from __future__ import annotations
 
 import os
+import time
 import httpx
 
 from grammaforge.llm.base import LLMClient
@@ -73,18 +74,27 @@ class OllamaClient(LLMClient):
             "keep_alive": "5m",
             "options": {"num_predict": max_tokens, "temperature": 0.7},
         }
-        try:
-            resp = httpx.post(url, json=payload, timeout=self._timeout)
-            if resp.status_code == 404:
-                raise RuntimeError(
-                    f"Ollama model '{self._model}' not found. "
-                    f"Pull it first with: ollama pull {self._model}"
-                )
-            resp.raise_for_status()
-            data = resp.json()
-            return data.get("response", "")
-        except httpx.HTTPError as e:
-            raise RuntimeError(
-                f"Ollama request failed: {e}. "
-                f"Is Ollama running at {self._host}?"
-            ) from e
+        last_err: Exception | None = None
+        for attempt in range(3):
+            try:
+                resp = httpx.post(url, json=payload, timeout=self._timeout)
+                if resp.status_code == 404:
+                    raise RuntimeError(
+                        f"Ollama model '{self._model}' not found. "
+                        f"Pull it first with: ollama pull {self._model}"
+                    )
+                if resp.status_code in (500, 502, 503):
+                    # Transient llama-server slot/busy 5xx — brief backoff and retry
+                    last_err = RuntimeError(f"Ollama HTTP {resp.status_code}: {resp.text[:200]}")
+                    time.sleep(0.5 * (attempt + 1))
+                    continue
+                resp.raise_for_status()
+                data = resp.json()
+                return data.get("response", "")
+            except httpx.HTTPError as e:
+                last_err = e
+                time.sleep(0.5 * (attempt + 1))
+        raise RuntimeError(
+            f"Ollama request failed after retries: {last_err}. "
+            f"Is Ollama running at {self._host}?"
+        ) from last_err

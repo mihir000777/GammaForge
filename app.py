@@ -400,7 +400,9 @@ def _start_pipeline(target_dsl_path: Path) -> None:
 if swap_clicked and not st.session_state["running"]:
     next_dsl = "query_dsl" if st.session_state["dsl_choice"] == "workflow_dsl" else "workflow_dsl"
     st.session_state["dsl_choice"] = next_dsl
+    st.session_state["dsl_select_widget"] = next_dsl
     _start_pipeline(Path(dsl_options[next_dsl]))
+    st.rerun()
 
 if generate_clicked and dsl_path_str and not st.session_state["running"]:
     if dsl_path_str == "custom":
@@ -491,7 +493,7 @@ with tabs[0]:
                 },
                 number={"suffix": "%", "font": {"color": "#e6edf3"}},
             ))
-            fig_gauge.update_layout(paper_bgcolor="#0b0e14", font_color="#e6edf3", height=270, margin=dict(t=40, b=10, l=20, r=20))
+            fig_gauge.update_layout(paper_bgcolor="#0b0e14", font_color="#e6edf3", height=270, margin=dict(t=45, b=15, l=35, r=35))
             st.plotly_chart(fig_gauge, width="stretch")
 
         with col_s:
