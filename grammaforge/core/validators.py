@@ -230,3 +230,17 @@ class SemanticValidator:
             if rule.get("type") == "declared_before_use":
                 result[rule["use_node"]] = rule.get("field", "name")
         return result
+
+    def spec_value_ranges(self) -> dict[str, tuple[float, float]]:
+        """
+        Returns {node_name: (min_val, max_val)} for value_range specs.
+        Used by the sampler so generated numbers stay in valid domain bounds.
+        """
+        result: dict[str, tuple[float, float]] = {}
+        for rule in self._rules:
+            if rule.get("type") == "value_range":
+                result[rule["node"]] = (
+                    float(rule.get("min", 1)),
+                    float(rule.get("max", 100)),
+                )
+        return result

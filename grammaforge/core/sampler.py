@@ -114,6 +114,7 @@ class CoverageSampler:
         coverage_tracker: CoverageTracker | None = None,
         spec_declare_rules: dict[str, str] | None = None,
         spec_use_rules: dict[str, str] | None = None,
+        spec_value_ranges: dict[str, tuple[float, float]] | None = None,
     ) -> None:
         self._loader = loader
         self._max_depth = max_depth
@@ -123,6 +124,7 @@ class CoverageSampler:
         self._min_heights = loader.min_heights()
         self._declare_rules = spec_declare_rules or {}
         self._use_rules = spec_use_rules or {}
+        self._value_ranges = spec_value_ranges or {}
         self._sym_table = SymbolTable()
         self._counter = 0
 
@@ -238,6 +240,14 @@ class CoverageSampler:
         if is_ident_terminal and rule_name in self._use_rules:
             category = self._use_rules[rule_name]
             return self._sym_table.use(category)
+
+        if terminal_name.upper() in ("INT", "INTEGER") and rule_name in self._value_ranges:
+            lo, hi = self._value_ranges[rule_name]
+            return str(random.randint(int(lo), int(hi)))
+
+        if terminal_name.upper() in ("FLOAT", "NUMBER", "DECIMAL") and rule_name in self._value_ranges:
+            lo, hi = self._value_ranges[rule_name]
+            return str(round(random.uniform(lo, hi), 2))
 
         return self._terminal_text(terminal_name)
 

@@ -112,6 +112,7 @@ class Pipeline:
         self._tracker: CoverageTracker | None = None
         self._client: LLMClient | None = None
         self._samples: list[Sample] = []
+        self._rejected_records: list[dict] = []
 
     # ------------------------------------------------------------------
     # Public entry points
@@ -189,6 +190,7 @@ class Pipeline:
 
         declare_rules = self._validator.spec_declare_rules()
         use_rules = self._validator.spec_use_rules()
+        value_ranges = self._validator.spec_value_ranges()
 
         sampler = CoverageSampler(
             loader,
@@ -196,6 +198,7 @@ class Pipeline:
             coverage_tracker=tracker,
             spec_declare_rules=declare_rules,
             spec_use_rules=use_rules,
+            spec_value_ranges=value_ranges,
         )
 
         # Generate N*2 skeletons for headroom after rejection
@@ -253,11 +256,24 @@ class Pipeline:
 
         accepted: list[Sample] = []
         reasons: dict[str, int] = {}
+        self._rejected_records = []
+
+        def _record_rejection(prog_text: str, category: str, error_msg: str, retries: int) -> None:
+            self._progress.rejected += 1
+            reasons[category] = reasons.get(category, 0) + 1
+            self._rejected_records.append({
+                "program": prog_text,
+                "category": category,
+                "error": error_msg,
+                "retries": retries,
+            })
 
         for res in results:
             if res.rejection_reason:
-                self._progress.rejected += 1
-                reasons[res.rejection_reason] = reasons.get(res.rejection_reason, 0) + 1
+                cat = "syntax" if "ParseError" in res.rejection_reason else (
+                    "semantic" if "SemanticError" in res.rejection_reason else "other"
+                )
+                _record_rejection(res.program, cat, res.rejection_reason, res.retries)
                 continue
 
             program = res.program
@@ -269,32 +285,28 @@ class Pipeline:
                 checks["parse"] = True
             except LarkError as e:
                 checks["parse"] = False
-                self._progress.rejected += 1
-                reasons["syntax"] = reasons.get("syntax", 0) + 1
+                _record_rejection(program, "syntax", f"ParseError: {e}", res.retries)
                 continue
 
             # Semantic check
             sem_errors = validator.validate(tree, program)
             checks["semantic"] = len(sem_errors) == 0
             if not checks["semantic"]:
-                self._progress.rejected += 1
-                reasons["semantic"] = reasons.get("semantic", 0) + 1
+                _record_rejection(program, "semantic", sem_errors[0], res.retries)
                 continue
 
             # Round-trip check
             rt_ok, rt_err = roundtrip.check(program)
             checks["roundtrip"] = rt_ok
             if not rt_ok:
-                self._progress.rejected += 1
-                reasons["roundtrip"] = reasons.get("roundtrip", 0) + 1
+                _record_rejection(program, "roundtrip", rt_err, res.retries)
                 continue
 
             # Dedup check
             is_dup, dup_reason = dedup.check(program, tree)
             checks["unique"] = not is_dup
             if is_dup:
-                self._progress.rejected += 1
-                reasons[dup_reason] = reasons.get(dup_reason, 0) + 1
+                _record_rejection(program, dup_reason, dup_reason, res.retries)
                 continue
 
             # Accepted!
@@ -348,8 +360,15 @@ class Pipeline:
                 "coverage_report": self._tracker.report(),
             },
         )
-        # Save coverage tracker
+        # Save coverage tracker, rejected samples, and progress summary
         self._tracker.save(self._run_dir / "coverage.json")
+        rejected_path = self._run_dir / "rejected.jsonl"
+        with rejected_path.open("w", encoding="utf-8") as f:
+            for rec in self._rejected_records:
+                f.write(json.dumps(rec) + "\n")
+        (self._run_dir / "progress.json").write_text(
+            json.dumps(asdict(self._progress), indent=2), encoding="utf-8"
+        )
         return {
             "chat_jsonl": str(result.chat_jsonl_path),
             "alpaca_jsonl": str(result.alpaca_jsonl_path),
@@ -358,6 +377,7 @@ class Pipeline:
             "n_train": result.n_train,
             "n_val": result.n_val,
             "report": str(result.report_path),
+            "rejected_jsonl": str(rejected_path),
         }
 
     # ------------------------------------------------------------------

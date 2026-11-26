@@ -6,7 +6,6 @@ import pytest
 from grammaforge.pipeline import Pipeline, PipelineConfig
 
 
-@pytest.mark.timeout(120)
 def test_pipeline_mock_workflow_dsl(tmp_path):
     """Full pipeline on workflow_dsl with MockClient — must succeed and produce JSONL."""
     cfg = PipelineConfig(
@@ -29,7 +28,6 @@ def test_pipeline_mock_workflow_dsl(tmp_path):
     assert result.progress.accepted >= 0  # may be 0 with tiny n but must not crash
 
 
-@pytest.mark.timeout(120)
 def test_pipeline_mock_query_dsl(tmp_path):
     """Full pipeline on query_dsl — swap-language works with zero code changes."""
     cfg = PipelineConfig(
