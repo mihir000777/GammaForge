@@ -26,3 +26,16 @@ pitch/*.pptx
 video/product-demo/.thumbnails/
 video/product-demo/.transcode-cache/
 video/product-demo/.waveform-cache/
+
+# --- Round 2 recording prep: teleprompter, scripts and notes (private to the team)
+teleprompter-app/
+pitch/teleprompter.html
+pitch/*SCRIPT*.md
+pitch/round2_fill_gaps.py
+pitch/assets/ghost_note_example.jpg
+DEMO_SCRIPT.md
+PITCH.md
+
+# --- local AI-assistant tooling
+.claude/
+.agents/
