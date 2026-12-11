@@ -39,3 +39,5 @@ PITCH.md
 # --- local AI-assistant tooling
 .claude/
 .agents/
+# --- team phone / email for the deck builder (never public)
+pitch/team_contact.json

@@ -20,6 +20,15 @@ from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Inches, Pt
 
+import json
+
+# Team contact details stay out of the public repo: put them in pitch/team_contact.json (git-ignored),
+# e.g. {"phone": "...", "email": "..."}. Without it the deck shows placeholders.
+_CONTACT_FILE = Path(__file__).with_name("team_contact.json")
+CONTACT = json.loads(_CONTACT_FILE.read_text(encoding="utf-8")) if _CONTACT_FILE.exists() else {}
+PHONE = CONTACT.get("phone", "[phone]")
+EMAIL = CONTACT.get("email", "[email]")
+
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
 
@@ -366,8 +375,8 @@ def s8_team(s):
     rows = [("Team Leader Name:", "Mihir Govind"), ("Member 1 Name:", "Jayanth M"),
             ("Member 2 Name:", "Nandi R"), ("Member 3 Name:", "Taaruni")]
     text(s, 2.0, 3.85, 9.5, 2.6, [[(a + "  ", 26, True, MUTED), (b, 26, True, WHITE)] for a, b in rows], space=10)
-    text(s, 2.0, 6.9, 9.5, 1.2, [[("Phone Number:  ", 26, True, MUTED), ("[redacted]", 26, True, WHITE)],
-                                 [("Email ID:  ", 26, True, MUTED), ("[redacted-email-addr]", 26, True, WHITE)]], space=10)
+    text(s, 2.0, 6.9, 9.5, 1.2, [[("Phone Number:  ", 26, True, MUTED), (PHONE, 26, True, WHITE)],
+                                 [("Email ID:  ", 26, True, MUTED), (EMAIL, 26, True, WHITE)]], space=10)
     box(s, 12.2, 3.85, 6.95, 4.25, fill=CARD, edge=RED)
     label(s, 12.55, 4.1, "NEXT: LIVE DEMO")
     text(s, 12.55, 4.6, 6.3, 3.4, [[("Watch it work.", 30, True, WHITE)],
