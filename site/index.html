@@ -127,8 +127,9 @@
           </div>
 
           <div class="con-offline" id="con-offline" hidden>
-            <p><strong>The live server is not running.</strong> This page can show results and export the showcase datasets, but starting runs needs the server. Start it and reload:</p>
-            <pre class="code">python -m grammaforge.web</pre>
+            <p><strong>Live generation runs on your own machine.</strong> This hosted showcase displays results generated from the public example languages, and every dataset on it can be exported below. GrammaForge is built to run on-premise so proprietary code never leaves the building. To generate live, clone the repository and run:</p>
+            <pre class="code">pip install -r requirements.txt
+python -m grammaforge.web</pre>
           </div>
 
           <form class="con-form" id="run-form" novalidate>
