@@ -22,3 +22,24 @@ semantic_rules:
   - type: required_child
     parent_node: query
     child_node: from_clause
+
+  - type: forbid_pattern
+    node: agg_expr
+    regex: '^(SUM|AVG|MIN|MAX) \( \*'
+    message: only COUNT may aggregate over *
+
+display_name: QueryDSL
+artifact: query
+
+describe:
+  query: "query that returns {select_clause} from {from_clause}[, {each:join_clause}][, keeping only rows where `{body:where_clause}`][, grouped by `{body:group_clause}`][, keeping groups where `{body:having_clause}`][, sorted by `{body:order_clause}`][, {limit_clause}][, using the common table expressions {each:cte_def}]"
+  select_clause: "the [{lower:select_modifier} ]columns `{body:column_list}`"
+  from_clause: "{table_ref}"
+  table_ref: "[`{NAME}`][ a subquery ({query})][ aliased as `{body:alias}`]"
+  join_clause: "{lower:join_type} joined with {table_ref} on `{text:condition}`"
+  limit_clause: "returning at most {INT} rows[ after skipping `{body:offset_clause}`]"
+  cte_def: "`{NAME}` (a {query})"
+
+brief:
+  query: "query that returns {select_clause} from {from_clause}"
+

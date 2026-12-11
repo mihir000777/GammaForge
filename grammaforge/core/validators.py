@@ -54,6 +54,8 @@ class SemanticValidator:
                     errors.extend(self._check_value_range(tree, rule))
                 elif rtype == "required_child":
                     errors.extend(self._check_required_child(tree, rule))
+                elif rtype == "forbid_pattern":
+                    errors.extend(self._check_forbid_pattern(tree, rule))
                 # Unknown rule types are silently skipped
             except Exception as exc:  # noqa: BLE001
                 errors.append(f"[validator-error] {rtype}: {exc}")
@@ -148,9 +150,14 @@ class SemanticValidator:
 
         errors: list[str] = []
 
+        field = rule.get("field")
         for subtree in tree.iter_subtrees_topdown():
             if subtree.data == node:
-                for token in subtree.scan_values(lambda t: True):
+                # Only the node's OWN value tokens (direct children), not numbers in
+                # nested statements, e.g. PERFORM 5 TIMES ... MOVE 750 ... END-PERFORM
+                own = [c for c in subtree.children if isinstance(c, Token)
+                       and (field is None or c.type == field)]
+                for token in own:
                     try:
                         val = float(token)
                         if not (min_val <= val <= max_val):
@@ -179,6 +186,23 @@ class SemanticValidator:
                         f"[required_child] '{parent_node}' must contain "
                         f"at least one '{child_node}'"
                     )
+        return errors
+
+    def _check_forbid_pattern(self, tree: lark.Tree, rule: dict) -> list[str]:
+        """
+        Generic constraint: the space-joined token text of every `node` must NOT
+        match `regex` (e.g. a numeric PIC 9 item with a string VALUE).
+        """
+        import re
+        node: str = rule["node"]
+        pattern = re.compile(rule["regex"])
+        msg = rule.get("message", f"forbidden pattern in {node}")
+        errors: list[str] = []
+        for subtree in tree.iter_subtrees_topdown():
+            if subtree.data == node:
+                text = " ".join(str(t) for t in subtree.scan_values(lambda _: True))
+                if pattern.search(text):
+                    errors.append(f"[forbid_pattern] {msg}: '{text}'")
         return errors
 
     # ------------------------------------------------------------------
@@ -230,6 +254,26 @@ class SemanticValidator:
             if rule.get("type") == "declared_before_use":
                 result[rule["use_node"]] = rule.get("field", "name")
         return result
+
+    def spec_unique_rules(self) -> set[str]:
+        """Rule names whose identifier must be unique within a program."""
+        return {r["node"] for r in self._rules if r.get("type") == "unique_names"}
+
+    def spec_required_children(self) -> dict[str, list[str]]:
+        """{parent_rule: [required child rules]} from required_child specs."""
+        out: dict[str, list[str]] = {}
+        for r in self._rules:
+            if r.get("type") == "required_child":
+                out.setdefault(r["parent_node"], []).append(r["child_node"])
+        return out
+
+    @property
+    def rules(self) -> list[dict]:
+        return list(self._rules)
+
+    @property
+    def spec(self) -> dict:
+        return dict(self._spec or {})
 
     def spec_value_ranges(self) -> dict[str, tuple[float, float]]:
         """

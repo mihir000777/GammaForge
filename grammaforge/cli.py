@@ -34,6 +34,9 @@ def main() -> None:
     parser.add_argument("--run-id",  default="",    help="Resume a previous run by ID")
     parser.add_argument("--eval-n",  type=int, default=20, help="Number of eval instructions")
     parser.add_argument("--k-shot",  type=int, default=3,  help="Few-shot examples for eval")
+    parser.add_argument("--min-hits", type=int, default=3, help="Min accepted examples per grammar construct")
+    parser.add_argument("--rounds",  type=int, default=10, help="Max coverage rounds")
+    parser.add_argument("--seed",    type=int, default=None, help="RNG seed for a reproducible run")
     args = parser.parse_args()
 
     console = Console()
@@ -66,6 +69,9 @@ def main() -> None:
         run_id=args.run_id,
         n_eval=args.eval_n,
         k_shot=args.k_shot,
+        min_hits=args.min_hits,
+        max_rounds=args.rounds,
+        seed=args.seed,
     )
 
     last_progress = {}
@@ -111,7 +117,20 @@ def main() -> None:
     t.add_row("Accepted",        str(p.accepted))
     t.add_row("Rejected",        str(p.rejected))
     t.add_row("Retried",         str(p.retried))
-    t.add_row("Coverage %",      f"{p.coverage_pct:.1f}%")
+    report = {}
+    try:
+        report = json.loads(Path(result.export_result["report"]).read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        pass
+    q = report.get("quality", {})
+    t.add_row("Training pairs",  str(report.get("total_samples", "?")))
+    t.add_row("Task mix",        str(report.get("task_type_counts", {})))
+    t.add_row("Construct coverage", f"{p.coverage_pct:.1f}% of {report.get('n_constructs', '?')}")
+    t.add_row(f"Constructs >= {cfg.min_hits} hits", f"{report.get('coverage_sufficient_pct', 0):.1f}%")
+    t.add_row("Instruction precision", f"{q.get('instruction_precision_pct', '?')}%")
+    t.add_row("Generate-instr. recall", f"{q.get('generate_instruction_recall_pct', '?')}%")
+    t.add_row("Mean pairwise Jaccard", str(q.get("mean_pairwise_jaccard", "?")))
+    t.add_row("Seed vocab share", f"{q.get('seed_vocab_share_pct', '?')}%")
     t.add_row("N train",         str(result.export_result.get("n_train", "?")))
     t.add_row("N val",           str(result.export_result.get("n_val", "?")))
     console.print(t)

@@ -1,0 +1,42 @@
+start: cobol_program
+
+cobol_program: identification_div data_div? procedure_div
+
+identification_div: "IDENTIFICATION" "DIVISION." "PROGRAM-ID." NAME "."
+
+data_div: "DATA" "DIVISION." "WORKING-STORAGE" "SECTION." data_item+
+data_item: level NAME "PIC" pic_clause ("VALUE" literal)? "."
+level: "01" | "05" | "77"
+pic_clause: "9(" INT ")" | "X(" INT ")" | "9(" INT ")V99" | "9" | "X"
+literal: INT | STRING
+
+procedure_div: "PROCEDURE" "DIVISION." statement+ "STOP" "RUN."
+
+statement: display_stmt
+         | move_stmt
+         | add_stmt
+         | subtract_stmt
+         | compute_stmt
+         | if_stmt
+         | perform_stmt
+
+display_stmt: "DISPLAY" display_arg+ "."
+display_arg: STRING | NAME
+move_stmt: "MOVE" expr "TO" NAME "."
+add_stmt: "ADD" expr "TO" NAME "."
+subtract_stmt: "SUBTRACT" expr "FROM" NAME "."
+compute_stmt: "COMPUTE" NAME "=" expr (arith_op expr)? "."
+if_stmt: "IF" condition "THEN"? statement+ ("ELSE" statement+)? ("END-IF." | "END-IF")
+perform_stmt: "PERFORM" INT "TIMES" statement+ ("END-PERFORM." | "END-PERFORM")
+
+condition: expr compare_op expr
+compare_op: "=" | ">" | "<" | ">=" | "<="
+arith_op: "+" | "-" | "*" | "/"
+expr: NAME | INT | STRING
+
+NAME: /[A-Za-z][A-Za-z0-9_-]*/
+INT: /[0-9]+/
+STRING: /"[^"]*"/
+
+%import common.WS
+%ignore WS

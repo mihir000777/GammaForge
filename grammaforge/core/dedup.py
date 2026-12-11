@@ -20,14 +20,17 @@ from lark import Tree, Token
 
 class ASTDedup:
     """
-    Tracks exact and structural duplicates for a stream of parsed programs.
+    Tracks exact, structural, and near-duplicates for a stream of parsed programs.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, near_dup_threshold: float = 0.90) -> None:
         self._exact_seen: set[str] = set()
         self._structural_seen: set[str] = set()
+        self._shingle_sets: list[frozenset[tuple[str, ...]]] = []
+        self._near_dup_threshold = near_dup_threshold
         self._exact_dup_count: int = 0
         self._structural_dup_count: int = 0
+        self._near_dup_count: int = 0
 
     # ------------------------------------------------------------------
     # Public API
@@ -50,9 +53,19 @@ class ASTDedup:
             self._structural_dup_count += 1
             return True, "structural_duplicate"
 
-        # Not a duplicate — register both hashes
+        shingles = self._token_shingles(source)
+        if len(shingles) >= 4:
+            for prev in self._shingle_sets:
+                union = len(shingles | prev)
+                if union > 0 and (len(shingles & prev) / union) >= self._near_dup_threshold:
+                    self._near_dup_count += 1
+                    return True, "near_duplicate"
+
+        # Not a duplicate — register hashes & shingles
         self._exact_seen.add(eh)
         self._structural_seen.add(sh)
+        if shingles:
+            self._shingle_sets.append(shingles)
         return False, ""
 
     def register(self, source: str, tree: lark.Tree) -> tuple[str, str]:
@@ -61,6 +74,9 @@ class ASTDedup:
         sh = self._structural_hash(tree)
         self._exact_seen.add(eh)
         self._structural_seen.add(sh)
+        shingles = self._token_shingles(source)
+        if shingles:
+            self._shingle_sets.append(shingles)
         return eh, sh
 
     def seen_count(self) -> int:
@@ -72,6 +88,16 @@ class ASTDedup:
 
     def structural_dup_count(self) -> int:
         return self._structural_dup_count
+
+    def near_dup_count(self) -> int:
+        return self._near_dup_count
+
+    @staticmethod
+    def _token_shingles(source: str, k: int = 3) -> frozenset[tuple[str, ...]]:
+        tokens = source.split()
+        if len(tokens) < k:
+            return frozenset()
+        return frozenset(tuple(tokens[i : i + k]) for i in range(len(tokens) - k + 1))
 
     # ------------------------------------------------------------------
     # Hashing

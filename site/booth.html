@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice booth - GrammaForge demo video</title>
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { min-height: 100dvh; }
+    .booth { max-width: 1240px; margin: 0 auto; padding: 36px 32px 60px; display: grid; grid-template-columns: 1fr 340px; gap: 24px; }
+    .top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .top h1 { font-size: 1.6rem; }
+    .progress { font: .86rem var(--mono); color: var(--muted); }
+    .bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; margin-top: 8px; width: 260px; }
+    .bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s var(--ease); }
+    .prompter { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 36px 40px; display: grid; gap: 22px; align-content: start; min-height: 520px; }
+    .scene { font: 600 .78rem var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--accent); }
+    .line { font: 650 clamp(1.9rem, 3.2vw, 2.7rem)/1.25 var(--font); letter-spacing: -0.02em; }
+    .context { color: var(--muted); font-size: 1rem; }
+    .context b { color: var(--text); font-weight: 600; }
+    .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .rec { min-width: 190px; justify-content: center; }
+    .rec.on { background: #ff3b40; border-color: #ff3b40; animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 10px rgb(255 59 64 / .18); } }
+    .meter { height: 10px; border-radius: 99px; background: #0b0b0e; border: 1px solid var(--line); overflow: hidden; }
+    .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--ok), #f5c84c 70%, var(--accent)); transition: width .06s linear; }
+    .status { font: .86rem var(--mono); color: var(--muted); min-height: 1.4em; }
+    .status.err { color: #ff8c8f; }
+    .keys { font: .78rem var(--mono); color: var(--muted); }
+    .keys kbd { font: inherit; border: 1px solid var(--line-2); border-radius: 6px; padding: 1px 6px; color: var(--text); }
+    .side { display: grid; gap: 16px; align-content: start; }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 18px; }
+    .panel h2 { font-size: 1rem; max-width: none; margin-bottom: 10px; }
+    .list { max-height: 520px; overflow: auto; display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+    .list .sc { font: 600 .7rem var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); padding: 10px 8px 4px; }
+    .list button { all: unset; cursor: pointer; display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; padding: 7px 8px; border-radius: 8px; font-size: .84rem; color: var(--muted); }
+    .list button:hover { background: var(--surface-2); color: var(--text); }
+    .list button.cur { background: var(--accent-soft); color: var(--text); }
+    .list button:focus-visible { outline: 2px solid var(--accent); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--line-2); margin-top: 3px; }
+    .dot.ok { background: var(--ok); border-color: var(--ok); }
+    .list .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .list .d { font: .72rem var(--mono); }
+    .tips { margin: 0; padding-left: 18px; color: var(--muted); font-size: .88rem; display: grid; gap: 6px; }
+    @media (max-width: 960px) { .booth { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="booth">
+    <div class="top">
+      <div>
+        <h1>Voice booth</h1>
+        <p class="muted small">Record the demo video narration, one caption line at a time.</p>
+      </div>
+      <div>
+        <div class="progress" id="progress">Loading script</div>
+        <div class="bar"><i id="bar"></i></div>
+      </div>
+    </div>
+
+    <section class="prompter" aria-live="polite">
+      <div class="scene" id="scene"></div>
+      <div class="line" id="line"></div>
+      <div class="context" id="context"></div>
+      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+      <div class="controls">
+        <button class="btn rec" id="rec" type="button">Record</button>
+        <button class="btn btn-ghost" id="play" type="button" disabled>Play take</button>
+        <button class="btn btn-ghost" id="prev" type="button">Previous</button>
+        <button class="btn btn-ghost" id="next" type="button">Next</button>
+      </div>
+      <div class="status" id="status" role="status"></div>
+      <div class="keys"><kbd>Space</kbd> record / stop &nbsp; <kbd>P</kbd> play &nbsp; <kbd>&#8592;</kbd> <kbd>&#8594;</kbd> previous / next</div>
+    </section>
+
+    <aside class="side">
+      <div class="panel">
+        <h2>Script</h2>
+        <ul class="list" id="list"></ul>
+      </div>
+      <div class="panel">
+        <h2>For a natural take</h2>
+        <ul class="tips">
+          <li>Use a headset or earphone mic in a quiet room.</li>
+          <li>Read it as if you are explaining it to a judge across the table.</li>
+          <li>Smile while you talk. It is audible.</li>
+          <li>Leave a short breath before and after; silence is trimmed for you.</li>
+          <li>Split scenes between teammates. Any line you skip uses the computer voice.</li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let lines = [], idx = 0, stream = null, rec = null, chunks = [], audioCtx = null, analyser = null, raf = 0, busy = false;
+  const status = (t, err) => { $("status").textContent = t; $("status").className = "status" + (err ? " err" : ""); };
+
+  async function load() {
+    const r = await fetch("/api/booth/lines");
+    if (!r.ok) { status("The local server is not running. Start it with: python -m grammaforge.web", true); return; }
+    lines = (await r.json()).lines;
+    const first = lines.findIndex((l) => !l.recorded);
+    idx = first < 0 ? 0 : first;
+    render();
+  }
+
+  function render() {
+    const l = lines[idx];
+    const done = lines.filter((x) => x.recorded).length;
+    $("progress").textContent = done + " of " + lines.length + " lines recorded";
+    $("bar").style.width = (done / lines.length * 100) + "%";
+    const inScene = lines.filter((x) => x.scene === l.scene);
+    $("scene").textContent = "Scene: " + l.scene + "   line " + (l.i + 1) + " of " + inScene.length;
+    $("line").textContent = l.text;
+    const nxt = lines[idx + 1];
+    $("context").innerHTML = nxt ? "Next: <b>" + esc(nxt.text) + "</b>" : "This is the last line.";
+    $("play").disabled = !l.recorded;
+    let html = "", last = "";
+    lines.forEach((x, j) => {
+      if (x.scene !== last) { html += '<li class="sc">' + esc(x.scene) + "</li>"; last = x.scene; }
+      html += '<li><button type="button" data-j="' + j + '" class="' + (j === idx ? "cur" : "") + '"><span class="dot' + (x.recorded ? " ok" : "") +
+        '"></span><span class="t">' + esc(x.text) + '</span><span class="d">' + (x.duration ? x.duration.toFixed(1) + "s" : "") + "</span></button></li>";
+    });
+    $("list").innerHTML = html;
+    const cur = $("list").querySelector(".cur");
+    if (cur) cur.scrollIntoView({ block: "nearest" });
+  }
+  $("list").addEventListener("click", (e) => { const b = e.target.closest("button[data-j]"); if (b && !rec) { idx = +b.dataset.j; render(); status(""); } });
+
+  async function ensureMic() {
+    if (stream) return true;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) {
+      status("Microphone access was blocked. Allow the microphone for this page and try again.", true);
+      return false;
+    }
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser(); analyser.fftSize = 1024;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    const buf = new Uint8Array(analyser.fftSize);
+    (function tick() {
+      analyser.getByteTimeDomainData(buf);
+      let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      $("meter").style.width = Math.min(100, peak / 128 * 140) + "%";
+      raf = requestAnimationFrame(tick);
+    })();
+    return true;
+  }
+
+  async function toggle() {
+    if (busy) return;
+    if (rec) { rec.stop(); return; }
+    if (!(await ensureMic())) return;
+    chunks = [];
+    rec = new MediaRecorder(stream);
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = upload;
+    rec.start();
+    $("rec").textContent = "Stop"; $("rec").classList.add("on");
+    status("Recording. Press Space when you finish the line.");
+  }
+
+  async function upload() {
+    const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+    rec = null; busy = true;
+    $("rec").textContent = "Record"; $("rec").classList.remove("on");
+    status("Cleaning up the take");
+    const l = lines[idx];
+    try {
+      const r = await fetch("/api/booth/take/" + l.scene + "/" + l.i, { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "upload failed");
+      l.recorded = true; l.duration = j.duration;
+      status("Saved " + j.duration.toFixed(1) + " s. Press P to listen, Space to redo, or the right arrow for the next line.");
+      render();
+    } catch (e) { status(e.message, true); }
+    busy = false;
+  }
+
+  function play() {
+    const l = lines[idx];
+    if (!l.recorded) return;
+    new Audio("/api/booth/audio/" + l.scene + "_" + l.i + ".wav?t=" + Date.now()).play();
+  }
+  function move(d) { if (rec) return; idx = Math.max(0, Math.min(lines.length - 1, idx + d)); render(); status(""); }
+
+  $("rec").onclick = toggle; $("play").onclick = play;
+  $("prev").onclick = () => move(-1); $("next").onclick = () => move(1);
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea, select")) return;
+    if (e.code === "Space") { e.preventDefault(); toggle(); }
+    else if (e.key === "p" || e.key === "P") play();
+    else if (e.key === "ArrowRight") move(1);
+    else if (e.key === "ArrowLeft") move(-1);
+  });
+  load();
+})();
+</script>
+</body>
+</html>

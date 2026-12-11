@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>GrammaForge — Product film</title>
+<meta name="viewport" content="width=1920,height=1080">
+<link rel="stylesheet" href="assets/film.css">
+<script src="assets/gsap.min.js"></script>
+<script src="assets/timing.js"></script><script src="assets/evidence.js"></script>
+</head><body>
+<main id="film" data-composition-id="grammaforge" data-start="0" data-duration="58.566667" data-width="1920" data-height="1080" data-fps="30">
+<section id="opening" class="clip frame dark" data-start="0" data-duration="5.666667" data-track-index="0">
+<canvas id="grammar" width="1920" height="1080" data-layout-ignore></canvas>
+<div class="mast"><span>CHAOS CARTEL</span><span>CODERED ’26</span></div>
+<div class="copy"><div class="eyebrow light">Grammar-guided synthesis</div><h1>Gramma<span>Forge</span></h1><p>Training data for languages<br>the internet never saw.</p></div>
+<div class="foot"><span>COBOL GRAMMAR</span><span>22 RULES</span></div>
+</section>
+<section id="inputs" class="clip frame paper" data-start="5.666667" data-duration="7.633333" data-track-index="0">
+<div class="mast"><span>GRAMMAFORGE</span><span>INPUTS / COBOL</span></div>
+<div class="copy"><div class="eyebrow">Language definition</div><h2>Start with<br>three inputs.</h2><p>Syntax, meaning and examples<br>of the language in use.</p></div>
+<div class="files">
+<article class="file"><small>FORMAL GRAMMAR</small><h3>grammar.lark</h3><code>start: cobol_program</code></article>
+<article class="file"><small>SEMANTIC RULES</small><h3>spec.yaml</h3><code>type: value_range</code></article>
+<article class="file"><small>SEED PROGRAMS</small><h3>seeds/</h3><code>PROGRAM-ID. HELLO-WORLD.</code></article>
+</div>
+<div class="foot"><span>COBOL EXAMPLE</span><span>5 SEED PROGRAMS</span></div>
+</section>
+<section id="verified" class="clip frame dark" data-start="13.3" data-duration="8.5" data-track-index="0">
+<div class="mast"><span>GRAMMAFORGE</span><span>VERIFICATION / COBOL</span></div>
+<div class="copy"><div class="eyebrow light">Generated program</div><h2>Check every<br>candidate.</h2><p>The parser checks syntax.<br>Semantic rules check meaning.</p></div>
+<div class="codepanel"><div class="bar"><i></i>COBOL / GENERATED RESPONSE</div><pre><b>IDENTIFICATION</b> DIVISION.
+PROGRAM-ID. CUSTOMER-REC .
+<b>DATA</b> DIVISION.
+WORKING-STORAGE SECTION.
+05 PAY-RATE PIC X VALUE <em>"ALICE"</em> .
+<b>PROCEDURE</b> DIVISION.
+PERFORM 39 TIMES
+IF 1 = 100 ADD PAY-RATE TO PAY-RATE .
+END-IF END-PERFORM.
+STOP RUN.</pre><div class="statuses"><span>✓ Parser</span><span>✓ Semantics</span><span>✓ Round trip</span></div></div>
+<div class="foot"><span>EXPORTED SAMPLE</span><span>CUSTOMER-REC</span></div>
+</section>
+<section id="run" class="clip frame ruby" data-start="21.8" data-duration="8.566667" data-track-index="0">
+<div class="mast"><span>GRAMMAFORGE</span><span>RECORDED RUN / SQL</span></div>
+<div class="copy"><div class="eyebrow">Offline engine</div><h2>Run it<br>locally.</h2><p>Choose SQL and run the pipeline<br>in the browser.</p><div class="runfact"><strong>295</strong> verified pairs in this run</div></div>
+<div class="bezel"></div>
+<div class="foot"><span>WEBSITE CAPTURE</span><span>SQL / OFFLINE ENGINE</span></div>
+</section>
+<video id="run-footage" class="clip" muted playsinline data-start="21.8" data-duration="8.566667" data-track-index="1" src="assets/sql-run.mp4"></video>
+<section id="coverage" class="clip frame dark" data-start="30.366667" data-duration="8.866667" data-track-index="0">
+<canvas id="city" width="1920" height="1080" data-layout-ignore></canvas>
+<div class="mast"><span>GRAMMAFORGE</span><span>COVERAGE / COBOL</span></div>
+<div class="copy"><div class="eyebrow light">Accepted examples</div><h2>See what<br>was covered.</h2><div class="metric"><strong>64<span>/65</span></strong><p>grammar constructs reached</p></div></div>
+<div class="foot"><span>ONE TOWER PER CONSTRUCT</span><span>HEIGHT = ACCEPTED EXAMPLE COUNT</span></div>
+</section>
+<section id="export" class="clip frame paper" data-start="39.233333" data-duration="12.5" data-track-index="0">
+<div class="mast"><span>GRAMMAFORGE</span><span>DATASET EXPORT</span></div>
+<div class="copy"><div class="eyebrow">Training bundle</div><h2>Take the<br>data with you.</h2><p>Two training formats and the<br>records behind every run.</p></div>
+<div class="archive"><div class="bar"><i></i>sql_dsl.zip</div>
+<div class="record"><small>FORMATS</small><code>dataset_chat.jsonl<br>dataset_alpaca.jsonl</code></div>
+<div class="record"><small>PROGRAM SPLIT</small><code>train.jsonl<br>val.jsonl</code></div>
+<div class="record"><small>AUDIT TRAIL</small><code>rejected.jsonl<br>report.json<br>DATASET_CARD.md</code></div></div>
+<div class="foot"><span>SQL SHOWCASE ARCHIVE</span><span>7 FILES</span></div>
+</section>
+<section id="result" class="clip frame dark" data-start="51.733333" data-duration="6.833334" data-track-index="0">
+<div class="mast"><span>CHAOS CARTEL</span><span>CODERED ’26</span></div>
+<div class="resultbody"><div class="eyebrow light">Four showcase languages</div><div class="total">1,994</div><h3>verified training pairs</h3>
+<div class="breakdown"><span>COBOL <b>315</b></span><span>SQL <b>500</b></span><span>WorkflowDSL <b>605</b></span><span>QueryDSL <b>574</b></span></div></div>
+<div class="endbrand"><img src="assets/mark.svg" alt=""><b>GrammaForge</b></div>
+<div class="foot"><span>RUN LOCALLY</span><span>python -m grammaforge.web</span></div>
+</section>
+<div class="transition" data-layout-ignore></div>
+<audio id="narration" class="clip" data-start="0" data-duration="58.566667" data-track-index="2" src="assets/voice.m4a"></audio>
+<audio id="score" class="clip" data-start="0" data-duration="58.566667" data-track-index="3" src="assets/score.m4a"></audio>
+</main><script src="assets/geometry.js"></script><script src="assets/motion.js"></script>
+</body></html>
+

@@ -1,0 +1,40 @@
+/* Slides share the website's tokens so the video looks like one product. */
+@import url("../../site/styles.css");
+html, body { width: 1920px; height: 1080px; margin: 0; overflow: hidden; background: var(--bg); }
+body::before { opacity: .03; }
+.stage { position: relative; width: 1920px; height: 1080px; overflow: hidden;
+  background: radial-gradient(1200px 700px at 70% 40%, rgb(229 72 77 / .12), transparent 60%), var(--bg); }
+.bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shade { position: absolute; inset: 0; background: radial-gradient(900px 520px at 50% 50%, rgb(8 8 10 / .55), rgb(8 8 10 / .92)); }
+.content { position: absolute; inset: 0; padding: 120px 150px 190px; display: flex; flex-direction: column; justify-content: center; }
+.kicker { font: 700 22px var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+.big { font: 800 150px/1 var(--font); letter-spacing: -0.055em; margin: 18px 0 0; }
+.h { font: 760 78px/1.05 var(--font); letter-spacing: -0.04em; max-width: 1300px; }
+.sub { font: 400 36px/1.35 var(--font); color: var(--muted); margin-top: 26px; max-width: 1200px; }
+.cue { opacity: 0; transform: translateY(30px) perspective(900px) rotateX(16deg); filter: blur(8px);
+  transition: opacity .9s var(--ease), transform .9s var(--ease), filter .9s var(--ease); }
+.cue.on { opacity: 1; transform: none; filter: none; }
+.grid { display: grid; gap: 22px; margin-top: 56px; }
+.card { background: linear-gradient(160deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 22px; padding: 34px 36px; }
+.card h3 { font: 700 34px/1.15 var(--font); letter-spacing: -0.02em; }
+.card p { font: 400 25px/1.45 var(--font); color: var(--muted); margin-top: 12px; }
+.card code { font-size: 21px; }
+.hot { border-color: rgb(229 72 77 / .5); background: linear-gradient(160deg, rgb(229 72 77 / .2), var(--surface) 70%); }
+.mark { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font: 800 44px/1 var(--mono); box-shadow: 0 30px 80px -20px rgb(229 72 77 / .7); }
+.team-mark { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--accent); color: var(--text); font: 800 34px/1 var(--mono); letter-spacing: -0.04em; }
+.num { font: 800 112px/1 var(--font); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.num em { font-style: normal; color: var(--accent); }
+.lbl { font: 400 26px/1.35 var(--font); color: var(--muted); margin-top: 14px; }
+.flow { display: grid; grid-template-columns: 1fr 120px 1fr 120px 1fr; align-items: center; gap: 0; margin-top: 70px; }
+.arrow { height: 3px; background: linear-gradient(90deg, transparent, var(--accent)); position: relative; margin: 0 14px; }
+.arrow::after { content: ""; position: absolute; right: -2px; top: -9px; border: 10px solid transparent; border-left: 16px solid var(--accent); }
+.stack { display: grid; gap: 16px; }
+.chip { font: 600 30px var(--mono); padding: 22px 26px; border-radius: 18px; border: 1px solid var(--line-2); background: var(--surface); }
+.chip small { display: block; font: 400 21px var(--font); color: var(--muted); margin-top: 6px; }
+.core { text-align: center; padding: 46px 30px; border-radius: 26px; border: 1px solid rgb(229 72 77 / .55);
+  background: radial-gradient(circle at 50% 30%, rgb(229 72 77 / .28), var(--surface) 70%); box-shadow: 0 40px 120px -40px rgb(229 72 77 / .6); }
+.core b { display: block; font: 800 52px/1 var(--font); letter-spacing: -0.04em; }
+.core span { display: block; font: 500 22px var(--mono); color: var(--muted); margin-top: 16px; line-height: 1.7; }
+.ok { color: var(--ok); }
+.watermark { position: absolute; left: 150px; top: 70px; display: flex; align-items: center; gap: 16px; font: 700 24px var(--font); color: var(--muted); }
+.watermark i { width: 34px; height: 34px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 800 18px var(--mono); font-style: normal; }

@@ -1,0 +1,130 @@
+[
+ {
+  "id": "intro",
+  "lines": [
+   "We are team Chaos Cartel, and this is GrammaForge.",
+   "Grammar-guided synthetic training data for proprietary languages.",
+   "Our answer to Unisys problem statement four, at Code Red twenty six."
+  ],
+  "text": "We are team Chaos Cartel, and this is GrammaForge. Grammar-guided synthetic training data for proprietary languages. Our answer to Unisys problem statement four, at Code Red twenty six."
+ },
+ {
+  "id": "problem",
+  "lines": [
+   "Banks and enterprises run critical systems on proprietary languages,",
+   "like COBOL dialects and in-house DSLs.",
+   "There is almost no public code to train a model on,",
+   "and production code is locked away by confidentiality rules.",
+   "Rule based generators write hollow code. General LLMs hallucinate the syntax."
+  ],
+  "text": "Banks and enterprises run critical systems on proprietary languages, like COBOL dialects and in-house DSLs. There is almost no public code to train a model on, and production code is locked away by confidentiality rules. Rule based generators write hollow code. General LLMs hallucinate the syntax."
+ },
+ {
+  "id": "solution",
+  "lines": [
+   "GrammaForge needs only three things:",
+   "the formal grammar, a semantic spec, and five to twenty seed programs.",
+   "From these it generates instruction and response pairs,",
+   "and every one is checked by the reference parser and the semantic rules before it ships."
+  ],
+  "text": "GrammaForge needs only three things: the formal grammar, a semantic spec, and five to twenty seed programs. From these it generates instruction and response pairs, and every one is checked by the reference parser and the semantic rules before it ships."
+ },
+ {
+  "id": "hero",
+  "lines": [
+   "This is our live dashboard. That is not decoration:",
+   "it is the real COBOL grammar, rendered in 3D.",
+   "Every node is a grammar rule. Its glow shows how many accepted examples cover it.",
+   "The same engine runs SQL, a workflow language and a query language,",
+   "with zero code changes between them."
+  ],
+  "text": "This is our live dashboard. That is not decoration: it is the real COBOL grammar, rendered in 3D. Every node is a grammar rule. Its glow shows how many accepted examples cover it. The same engine runs SQL, a workflow language and a query language, with zero code changes between them."
+ },
+ {
+  "id": "pipeline",
+  "lines": [
+   "Across four languages we generated nineteen ninety four verified training pairs.",
+   "The pipeline learns a probabilistic grammar, naming style and layout from the seeds,",
+   "samples new programs, verifies every one,",
+   "and keeps sampling until each grammar construct has enough examples."
+  ],
+  "text": "Across four languages we generated nineteen ninety four verified training pairs. The pipeline learns a probabilistic grammar, naming style and layout from the seeds, samples new programs, verifies every one, and keeps sampling until each grammar construct has enough examples."
+ },
+ {
+  "id": "samples",
+  "lines": [
+   "Here is the actual exported data.",
+   "Instructions are rendered from each program's parse tree,",
+   "so they can never mention anything the code does not contain.",
+   "We measured it: one hundred percent of the names in our instructions exist in the response.",
+   "Each program also becomes an explanation task, a completion task,",
+   "and a bug-fix task whose bug is confirmed by the real validator."
+  ],
+  "text": "Here is the actual exported data. Instructions are rendered from each program's parse tree, so they can never mention anything the code does not contain. We measured it: one hundred percent of the names in our instructions exist in the response. Each program also becomes an explanation task, a completion task, and a bug-fix task whose bug is confirmed by the real validator."
+ },
+ {
+  "id": "coverage",
+  "lines": [
+   "Coverage is measured on the data we actually ship.",
+   "Each tower is one grammar construct. Its height is the number of accepted examples.",
+   "Every rule, every branch and every optional element is covered,",
+   "and anything the semantic spec makes impossible is reported, not hidden."
+  ],
+  "text": "Coverage is measured on the data we actually ship. Each tower is one grammar construct. Its height is the number of accepted examples. Every rule, every branch and every optional element is covered, and anything the semantic spec makes impossible is reported, not hidden."
+ },
+ {
+  "id": "brief",
+  "lines": [
+   "Every requirement in the brief maps to evidence from real runs:",
+   "the inputs, faithful instructions, complete coverage,",
+   "parser verification, and realistic, diverse code."
+  ],
+  "text": "Every requirement in the brief maps to evidence from real runs: the inputs, faithful instructions, complete coverage, parser verification, and realistic, diverse code."
+ },
+ {
+  "id": "live",
+  "lines": [
+   "Judges can try it live, right in the browser.",
+   "Pick a language, press run,",
+   "and the offline engine generates and verifies a full dataset in seconds,",
+   "entirely on this machine."
+  ],
+  "text": "Judges can try it live, right in the browser. Pick a language, press run, and the offline engine generates and verifies a full dataset in seconds, entirely on this machine."
+ },
+ {
+  "id": "ollama",
+  "lines": [
+   "Now with a local Ollama model, on COBOL.",
+   "The LLM rewrites programs for realism, and every rewrite is verified the moment it returns.",
+   "If it breaks the grammar or copies a seed, the verified original is kept instead.",
+   "Nothing ever leaves the machine. This clip is sped up."
+  ],
+  "text": "Now with a local Ollama model, on COBOL. The LLM rewrites programs for realism, and every rewrite is verified the moment it returns. If it breaks the grammar or copies a seed, the verified original is kept instead. Nothing ever leaves the machine. This clip is sped up."
+ },
+ {
+  "id": "export",
+  "lines": [
+   "One click exports everything:",
+   "OpenAI chat and Alpaca formats, a leak-free train and validation split,",
+   "every rejected candidate with its error, and a dataset card, ready for fine-tuning."
+  ],
+  "text": "One click exports everything: OpenAI chat and Alpaca formats, a leak-free train and validation split, every rejected candidate with its error, and a dataset card, ready for fine-tuning."
+ },
+ {
+  "id": "results",
+  "lines": [
+   "In short: nineteen ninety four verified pairs, one hundred percent instruction precision,",
+   "up to one hundred percent construct coverage, four languages,",
+   "and zero lines of proprietary code."
+  ],
+  "text": "In short: nineteen ninety four verified pairs, one hundred percent instruction precision, up to one hundred percent construct coverage, four languages, and zero lines of proprietary code."
+ },
+ {
+  "id": "outro",
+  "lines": [
+   "GrammaForge. Verified training data for languages the internet never saw.",
+   "Thank you, from team Chaos Cartel."
+  ],
+  "text": "GrammaForge. Verified training data for languages the internet never saw. Thank you, from team Chaos Cartel."
+ }
+]

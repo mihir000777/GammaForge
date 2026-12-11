@@ -7,3 +7,22 @@ __pycache__/
 dist/
 .venv/
 venv/
+
+# --- generated media and caches (rebuildable; keep the repo light)
+.pytest_cache/
+video/out/
+video/voice/
+video/elevenlabs/
+video/product-demo/renders/
+video/product-demo/.review/
+video/product-demo/.hyperframes/
+*.m4a
+*.wav
+*.mp3
+*.mp4
+
+# --- decks contain team phone numbers / emails: keep them out of the public repo
+pitch/*.pptx
+video/product-demo/.thumbnails/
+video/product-demo/.transcode-cache/
+video/product-demo/.waveform-cache/

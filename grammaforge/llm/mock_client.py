@@ -103,12 +103,14 @@ class MockClient(LLMClient):
         """Replace placeholder tokens with realistic names from vocab."""
         result = self._extract_body(prompt)
 
+        is_cobol = "cobol" in prompt.lower()
         counter = [0]
 
         def replace_ident(m: re.Match) -> str:
             idx = self._stable_index(m.group(0) + str(counter[0]), len(_IDENT_VOCAB))
             counter[0] += 1
-            return _IDENT_VOCAB[idx]
+            ident = _IDENT_VOCAB[idx]
+            return ident.upper().replace("_", "-") if is_cobol else ident
 
         def replace_str(m: re.Match) -> str:
             idx = self._stable_index(m.group(0), len(_STR_VOCAB))
@@ -123,7 +125,8 @@ class MockClient(LLMClient):
         result = re.sub(r'placeholder_\d+', replace_ident, result)
 
         # Strip any remaining __MISSING_ or __EMPTY_ artifacts
-        result = re.sub(r'__(?:MISSING|EMPTY|PLACEHOLDER)_[A-Z_0-9]+__', "data_item", result)
+        fallback_ident = "DATA-ITEM" if is_cobol else "data_item"
+        result = re.sub(r'__(?:MISSING|EMPTY|PLACEHOLDER)_[A-Z_0-9]+__', fallback_ident, result)
 
         return result.strip()
 

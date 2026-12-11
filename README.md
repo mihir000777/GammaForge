@@ -1,20 +1,19 @@
 # GrammaForge
 
-**Grammar-guided synthetic data engine for proprietary languages**  
-*CodeRed'26 — Problem Statement: GrammaForge*
+**Grammar-guided synthetic data engine for proprietary languages**
+*CodeRed'26 - Unisys Problem Statement 04: GrammaForge*
 
----
+Proprietary domain-specific languages have almost no public training code, and production code is locked behind confidentiality rules. Rule-based generators produce repetitive, semantically hollow code; general LLMs hallucinate low-resource syntax.
 
-## Problem Statement
+GrammaForge takes only:
 
-Proprietary Domain-Specific Languages (DSLs) have almost no public training data, so general-purpose LLMs hallucinate syntax, invent keywords, and violate domain semantics when asked to write them. Meanwhile, production DSL code is often locked behind NDAs and confidentiality policies, making it unavailable for cloud training.
+1. a formal grammar (`grammar.lark`, Lark EBNF),
+2. a semantic specification (`spec.yaml`),
+3. 5-20 seed programs (`seeds/`),
 
-**GrammaForge** solves this by taking only:
-1. A formal grammar (`grammar.lark` in Lark EBNF format)
-2. A declarative semantic spec (`spec.yaml`)
-3. 5–10 seed programs (`seeds/`)
+and produces a diverse, **parser-verified, semantically-checked, coverage-complete** instruction-response dataset for fine-tuning a proprietary-language model. It runs 100% offline by default.
 
-...and automatically generating a large, diverse, **parser-verified and semantically checked** instruction→program dataset ready for fine-tuning — running 100% locally by default.
+**Website with live runs:** `python -m grammaforge.web` then open http://127.0.0.1:8765. The site shows real seeded results and lets you run the pipeline from the browser: pick a language or paste your own grammar/spec/seeds, choose the offline engine or your local Ollama model, watch progress live and download the dataset.
 
 ---
 
@@ -22,14 +21,62 @@ Proprietary Domain-Specific Languages (DSLs) have almost no public training data
 
 ```mermaid
 flowchart LR
-    A[grammar.lark + spec.yaml + seeds] --> B[1. Ingest<br/>GrammarLoader & Seed Check]
-    B --> C[2. Sample<br/>Coverage-Guided + Symbol-Table Sampler]
-    C --> D[3. Enrich<br/>LLMClient + Retry Loop]
-    D --> E[4. Verify<br/>Parser + Semantic + RoundTrip + AST Dedup]
-    E -->|Rejected| D
-    E -->|Accepted| F[5. Export<br/>Chat/Alpaca JSONL + Program-Level 90/10 Split]
-    F --> G[6. Eval<br/>Prompt A Plain vs Prompt B Few-Shot]
+    A[grammar.lark + spec.yaml + seeds] --> B[1. Ingest<br/>parse + validate seeds]
+    B --> L[2. Learn from seeds<br/>parent-aware PCFG, list lengths,<br/>naming style, layout, token gluing]
+    L --> C[3. Sample<br/>coverage-deficit weighted derivation<br/>symbol table + required-child hints]
+    C --> D[Enrich<br/>optional local LLM rewrite / repair]
+    D --> E[4. Verify<br/>reference parser + semantic spec +<br/>round-trip + size window + dedup]
+    E -->|accepted tree matched back to grammar| COV[Construct coverage on ACCEPTED data]
+    COV -->|constructs below min_hits| C
+    E --> T[5. Expand<br/>generate / explain / bugfix / complete<br/>AST-grounded instructions]
+    T --> F[6. Export<br/>chat + alpaca JSONL, program-level split,<br/>report + dataset card]
+    F --> G[Eval<br/>plain vs few-shot prompt]
 ```
+
+Key ideas:
+
+* **Instructions are rendered from the parse tree.** `spec.yaml` holds `describe:` templates per grammar rule; the describer walks the AST, so every identifier, value and construct an instruction mentions is guaranteed to be in the response. A faithfulness checker measures this for every pair, and LLM paraphrases are only kept when they pass it.
+* **Coverage is measured on what ships.** An exact recogniser (`core/altmatch.py`) maps every accepted parse-tree node back to the grammar alternative that produced it. Coverage is reported over *constructs*: each rule, each `|` branch, each optional element and keyword choice. Sampling repeats in rounds, boosting under-covered constructs, until each has `min_hits` (default 3) accepted examples. Constructs the semantic spec makes impossible are detected and reported, not chased.
+* **Realism is learned from the seeds.** A parent-annotated PCFG prior, repetition lengths, position-aware identifier vocabulary (the 1st `NAME` of an `UPDATE` is a table, the 2nd a column), naming convention (e.g. COBOL `UPPER-HYPHEN`), line layout and token gluing (`9(3)`, `CALC-PAY.`) all come from the seeds. A seed-calibrated size window rejects degenerate programs.
+* **Four task types per program**, matching the brief's users (completion, explanation, migration/repair): `generate`, `explain`, `bugfix` (spec-driven mutation, kept only if the real parser/validator rejects it, with the error recorded), `complete`.
+
+---
+
+## How the brief is met
+
+| Brief requirement | Implementation | Evidence (seeded demo runs) |
+|---|---|---|
+| **01 Grammar, semantics, seeds as inputs** | Lark EBNF grammar; `spec.yaml` with 6 generic rule types (`declared_before_use`, `unique_names`, `value_range`, `required_child`, `type_check`, `forbid_pattern`); seeds that fail parse/spec are reported, not used | 4 languages, 26 seeds, 28 semantic rules |
+| **02 Instruction-response pairs that accurately describe** | AST-grounded describer (`core/describe.py`), faithfulness metric (`core/quality.py`) | Instruction entity precision **100%** in all 4 languages; generate-instruction recall 84-99% |
+| **03 Complete grammar-scope coverage, enough times** | `core/altmatch.py` + coverage rounds in `pipeline.py` | Construct coverage 98.5-100%; constructs with 3+ examples 92-100% |
+| **04 Reference-parser verification** | parse + semantic + round-trip + dedup on every program; seeds pre-registered so they are never copied | 401/401 shipped programs re-validate; 529 candidates rejected |
+| **05 Realistic and diverse code** | seed-learned PCFG / lexicon / layout; exact + structural + near-duplicate removal | every program has a distinct AST shape; 90-99% of names from seed vocabulary; 100% seed idiom alignment |
+| Success: validity shown on COBOL | COBOL spec with declare-before-use and PIC/VALUE type agreement | 0 type mismatches in shipped COBOL |
+| Success: DSLM readiness | OpenAI chat + Alpaca JSONL, program-level train/val split, per-pair metadata, `DATASET_CARD.md` | 1,994 pairs; 1,779 train / 215 val |
+| Success: scalability / adaptability | No language-specific code anywhere in the engine | 4 languages, 0 code changes |
+| Constraint: confidentiality | Offline mock backend by default; local Ollama for LLM steps; remote API is explicit opt-in | demo data generated with no network calls |
+
+---
+
+## Results (seed 42, `--n 60`, offline)
+
+| | COBOL | SQL | WorkflowDSL | QueryDSL |
+|---|---|---|---|---|
+| Training pairs | 315 | 500 | 605 | 574 |
+| Unique programs | 63 | 102 | 121 | 115 |
+| Grammar constructs | 65 | 59 | 77 | 119 |
+| Construct coverage | 98.5% | 100% | 100% | 100% |
+| Constructs with 3+ examples | 92.3% | 96.6% | 97.4% | 100% |
+| Instruction entity precision | 100% | 100% | 100% | 100% |
+| Generate-instruction recall | 92.7% | 84.2% | 98.8% | 89.7% |
+| Mean pairwise token Jaccard | 0.44 | 0.20 | 0.26 | 0.27 |
+| Verifier acceptance rate | 15.8% | 63.7% | 66.5% | 60.5% |
+
+COBOL's low acceptance is the verifier working: a context-free sampler cannot see PIC/VALUE types or declarations, and the semantic spec rejects those candidates. With an LLM backend, the retry loop feeds the exact error back for repair.
+
+A real local-LLM run (`--backend ollama --model qwen2.5-coder:0.5b`, COBOL) exercised the LLM path end to end: the 0.5B model broke 30 of its rewrites (25 syntax, 5 semantic) and the verifier caught every one; all 5 LLM paraphrases it wrote passed the faithfulness check (100% entity precision, none rejected).
+
+Reproduce: `python scripts/build_site.py --fresh`.
 
 ---
 
@@ -43,82 +90,66 @@ flowchart LR
 .\run.ps1 run
 ```
 
-### Linux / macOS / Make
+### CLI
 ```bash
-make setup
-make test
-make pipeline-demo
-make run
+# Offline, deterministic, zero network calls
+python -m grammaforge.cli --dsl examples/cobol_dsl --n 60 --seed 42
+
+# Local LLM (Ollama) for enrichment, repair and faithful paraphrases
+python -m grammaforge.cli --dsl examples/sql_dsl --n 60 --backend ollama --model qwen2.5-coder:0.5b
+
+# Options: --min-hits 3 (examples per construct), --rounds 10, --seed N
 ```
 
-### CLI Usage
+### Website (live runs in the browser, Ollama in the background)
 ```bash
-# Offline / local mock (default, zero network calls)
-python -m grammaforge.cli --dsl examples/workflow_dsl --n 50 --backend mock
+ollama serve                           # optional: enables the Ollama engine in the page
+python -m grammaforge.web              # http://127.0.0.1:8765  (or: .\run.ps1 web)
+python scripts/build_site.py           # re-bake the showcase numbers from demo runs
+```
+The site shows each language's real grammar as an interactive 3D rule graph (glow = accepted examples per rule), a 3D coverage skyline (one tower per grammar construct), the sample explorer, the brief mapping, a live console and an export area.
 
-# Local Ollama
-python -m grammaforge.cli --dsl examples/query_dsl --n 100 --backend ollama --model llama3
+* **Export:** every showcase dataset has an *Export ZIP* button (static files in `site/downloads/`, so it works without the server). Every live run gets an *Export ZIP* button plus per-format links (chat JSONL, Alpaca JSONL, train/val, report, rejected candidates, dataset card).
+* **Ollama:** the server warms the model up, sends 3 requests in parallel, verifies each rewrite the moment it returns, skips the LLM for candidates that are already invalid, and falls back to the verified original when a rewrite breaks the grammar or just copies a seed. The console shows how many rewrites were kept vs replaced. If the daemon stops responding the run fails fast with a clear message.
+* The server binds to 127.0.0.1, runs one job at a time (cancellable) and detects installed models automatically. API: `GET /api/health`, `GET /api/languages`, `POST /api/run`, `GET /api/jobs/<id>`, `POST /api/jobs/<id>/cancel`, `GET /api/jobs/<id>/files/<name>`, `GET /api/jobs/<id>/export.zip`, `GET /api/demo/<dsl>/export.zip`.
 
-# OpenAI-compatible API (explicit opt-in; requires env vars)
-set OPENAI_API_KEY=sk-...
-set OPENAI_MODEL=gpt-4o
-python -m grammaforge.cli --dsl examples/workflow_dsl --n 100 --backend openai
+### Demo video (Team Chaos Cartel)
+```bash
+python -m grammaforge.web          # the live site must be running
+python video/make_video.py         # -> video/out/GrammaForge_ChaosCartel_demo.mp4 (+ .srt, narration_script.txt)
+```
+Scenes, narration and on-screen actions live in `video/storyboard.py`; title slides in `video/slides/`. Footage is recorded from the real site in headless Chrome (including a real offline run and a real Ollama run), narration uses the built-in Windows voice with one clip per caption line so captions stay in sync, and the music bed is generated in code. `--only intro,hero` builds a quick preview; `--voice Zira` switches voice.
+
+### Streamlit dashboard
+```bash
+streamlit run app.py
+```
+
+### Tests
+```bash
+python -m pytest -q     # 77 tests, including end-to-end dataset guarantees, the web API and headless UI tests
 ```
 
 ---
 
-## How Judging Criteria Are Met
+## Adding a new language (zero code changes)
 
-| Criterion | Implementation | Where in Code |
-|---|---|---|
-| **1. Syntax & semantic validity** | Every accepted sample passes Lark Earley parser, generic `SemanticValidator` (`declared_before_use`, `unique_names`, `value_range`, `required_child`, `type_check`), and token round-trip check. | [`validators.py`](grammaforge/core/validators.py), [`roundtrip.py`](grammaforge/core/roundtrip.py) |
-| **2. Complete grammar coverage** | Enumerates every user-visible `rule:alt` (excluding Lark `__` internals); boosts uncovered alternatives 3× during derivation; renders live coverage gauge & heatmap. | [`grammar.py`](grammaforge/core/grammar.py), [`coverage.py`](grammaforge/core/coverage.py), [`sampler.py`](grammaforge/core/sampler.py) |
-| **3. Diversity & realism** | Depth-bounded derivation + symbol-table-aware identifier reuse + 5 instruction styles (`terse`, `verbose`, `beginner`, `expert`, `bugfix`) + exact & structural AST deduplication. | [`dedup.py`](grammaforge/core/dedup.py), [`enrich.py`](grammaforge/llm/enrich.py) |
-| **4. Fine-tuning readiness** | Exports OpenAI Chat JSONL, Alpaca JSONL, and a **program-level** 90/10 `train.jsonl` / `val.jsonl` split (no program leakage across splits) with full per-sample metadata. | [`export.py`](grammaforge/export.py) |
-| **5. Scalability & adaptability** | Language-agnostic engine: swap between `workflow_dsl` and `query_dsl` (or upload any `.lark` + `spec.yaml`) with **zero code changes**. | [`pipeline.py`](grammaforge/pipeline.py), [`app.py`](app.py) |
-| **6. Confidentiality** | Runs 100% locally via `MockClient` or `OllamaClient` by default. Remote `OpenAIClient` requires explicit opt-in and shows a confidentiality warning in the UI. | [`base.py`](grammaforge/llm/base.py), [`app.py`](app.py) |
+1. `examples/my_dsl/grammar.lark` - Lark grammar (include `%ignore` for whitespace).
+2. `examples/my_dsl/spec.yaml` - `name`, `display_name`, `artifact`, `semantic_rules`, and optionally `describe:` / `brief:` templates. Without templates a generic AST-outline describer is used.
+3. `examples/my_dsl/seeds/` - 5-20 valid programs.
+
+Template placeholders: `{NAME}`, `{NAME#2}`, `{rule}`, `{each:rule}`, `{names:rule}`, `{children}`, `{children<KW}`, `{text:rule}`, `{body:rule}`, `{lower:rule}`, `{kw}`, and `[ ... ]` for optional sections (see `core/describe.py`).
 
 ---
 
-## Adding a New DSL (Zero Code Changes)
+## Outputs per run (`runs/<run_id>/`)
 
-1. Create a folder `examples/my_dsl/` containing:
-   - `grammar.lark` — standard Lark grammar (must include `%ignore /\s+/`).
-   - `spec.yaml` — `name`, `description`, and `semantic_rules` list.
-   - `seeds/` — 5–10 valid example programs.
-2. Run `python -m grammaforge.cli --dsl examples/my_dsl --n 100 --backend mock` or select it in the Streamlit sidebar.
+`dataset_chat.jsonl`, `dataset_alpaca.jsonl`, `train.jsonl`, `val.jsonl`, `report.json` (coverage, construct report, quality block, rejection reasons), `coverage.json`, `rejected.jsonl` (every rejected candidate with its error), `DATASET_CARD.md`, `eval_result.json`.
 
 ---
 
-## Real Computed Results (Latest Verified Runs)
+## Known limitations
 
-> **Note:** The runs below used `MockClient` (`backend=mock`) for offline reproducibility. Eval metrics from `MockClient` are explicitly labeled **SIMULATED**; run with `ollama` or `openai` for real LLM headline metrics.
-
-| Metric | `workflow_dsl` (`runs/demo_workflow`) | `query_dsl` (`runs/demo_query`) |
-|---|---|---|
-| Skeletons Generated | 100 | 100 |
-| Accepted Samples | 70 (14 unique programs × 5 styles) | 250 (50 unique programs × 5 styles) |
-| Rejected Programs | 94 | 25 |
-| Retried | 93 | 29 |
-| **Grammar Coverage %** | **94.3%** | **100.0%** |
-| Train / Val Split | 60 / 10 | 225 / 25 |
-| AST Depth (min / avg / max) | 3 / 8.14 / 10 | — |
-| Avg Token Length | 80.07 | — |
-| Eval Prompt A (Plain, *SIMULATED*) | 20.0% syntax / 20.0% semantic | 15.0% syntax / 15.0% semantic |
-| Eval Prompt B (Few-Shot, *SIMULATED*) | 100.0% syntax / 100.0% semantic | 100.0% syntax / 100.0% semantic |
-
----
-
-## Confidentiality Notes
-
-- **Default mode (`MockClient` / `OllamaClient`)**: Zero bytes leave `localhost`. Suitable for air-gapped or NDA-restricted proprietary DSLs.
-- **Opt-in API mode (`OpenAIClient`)**: Requires explicit user selection + `OPENAI_API_KEY` and `OPENAI_MODEL` environment variables, and displays a visible warning banner in the Streamlit sidebar.
-
----
-
-## Known Limitations and Next Steps
-
-- **Rule-level vs. semantic-guided sampling**: `workflow_dsl` requires at least one `step_block` per `workflow` (`required_child`), which caused 85/94 rejections during pure random derivation. Adding `required_child` hints directly to the sampler will raise acceptance rate substantially.
-- **No embedding-based semantic deduplication**: Deduplication currently uses exact source hashing and structural AST hashing (`ASTDedup`), not dense vector similarity on instructions.
-- **No integrated LoRA fine-tuning**: The eval harness measures Prompt A (zero-shot) vs. Prompt B (few-shot from `train.jsonl`). Adding a third bar for a locally LoRA-fine-tuned small model (e.g., Qwen-2.5-Coder-1.5B) is the immediate next step.
-- **MockClient eval is simulated**: True model improvement numbers require running `--backend ollama` or `--backend openai`.
+* **Context-free sampling** cannot see types, so strongly typed languages (COBOL) have low raw acceptance; quality is enforced by the verifier, efficiency by the LLM repair loop.
+* **Realism is bounded by the spec.** QueryDSL has no schema, so table/column pairings are plausible rather than consistent. Adding schema-style rules to `spec.yaml` tightens this.
+* **No LoRA training in the box.** The dataset is fine-tuning ready and an A/B (plain vs few-shot) eval harness is included; MockClient eval results are labelled SIMULATED.

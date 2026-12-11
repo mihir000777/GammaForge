@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GrammaForge - verified training data for proprietary languages</title>
+  <meta name="description" content="GrammaForge turns a grammar, a semantic spec and a few seed programs into verified instruction-response pairs for fine-tuning a proprietary-language model.">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=1795718495">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="GrammaForge home"><span class="brand-mark" aria-hidden="true">G</span>GrammaForge</a>
+      <nav aria-label="Sections">
+        <a href="#pipeline">Pipeline</a>
+        <a href="#samples">Samples</a>
+        <a href="#coverage">Coverage</a>
+        <a href="#brief">Brief</a>
+        <a href="#export">Export</a>
+      </nav>
+      <a class="btn btn-sm" href="#run">Run it live</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO: the real grammar in 3D -->
+    <section class="hero" id="top">
+      <canvas class="hero-canvas" id="hero-canvas" role="img" aria-label="Interactive 3D view of the selected language's grammar rules. Brighter nodes have more accepted training examples."></canvas>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow">Unisys PS 04, CodeRed'26</p>
+          <h1 class="rise">Training data for languages the internet never saw.</h1>
+          <p class="lede rise" style="--d:1">Give GrammaForge a grammar, a semantic spec and a few seeds. Get verified fine-tuning pairs.</p>
+          <div class="cta-row rise" style="--d:2">
+            <a class="btn" href="#run">Run it live</a>
+            <a class="btn btn-ghost" href="#samples">Explore samples</a>
+          </div>
+        </div>
+        <div class="hero-legend rise" style="--d:3">
+          <div class="chips" role="tablist" aria-label="Grammar shown in 3D" id="graph-tabs"></div>
+          <p class="legend-text" id="graph-caption"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <section class="stats" aria-label="Measured results">
+      <div class="wrap stats-grid" id="stats"></div>
+    </section>
+
+    <!-- PIPELINE: 3D stage deck -->
+    <section class="pipeline" id="pipeline" aria-labelledby="pipeline-h">
+      <div class="wrap">
+        <h2 id="pipeline-h" class="reveal">From grammar to dataset. Nothing ships unverified.</h2>
+        <p class="section-lede reveal">Coverage is measured on accepted programs only, and sampling repeats until every grammar construct has enough examples.</p>
+        <ol class="deck" id="deck"></ol>
+      </div>
+    </section>
+
+    <!-- SAMPLES -->
+    <section class="samples" id="samples" aria-labelledby="samples-h">
+      <div class="wrap">
+        <h2 id="samples-h" class="reveal">Read the data, not the pitch.</h2>
+        <p class="section-lede reveal">Real pairs from the exported JSONL. Instructions are rendered from each program's parse tree, so they cannot mention anything the code does not contain.</p>
+        <div class="toolbar reveal">
+          <div class="tabs" role="tablist" aria-label="Language" id="lang-tabs"></div>
+          <div class="pills" role="group" aria-label="Task type" id="task-pills"></div>
+        </div>
+        <div class="explorer">
+          <article class="pair tilt" id="pair"></article>
+          <aside class="seed-panel reveal">
+            <h3>A seed it learned from</h3>
+            <p class="muted small">Grammar usage, naming style and layout are learned from seeds like this one. Seeds are never copied into the data.</p>
+            <pre class="code" id="seed-code"></pre>
+            <dl class="kv" id="seed-stats"></dl>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- COVERAGE: 3D skyline -->
+    <section class="coverage" id="coverage" aria-labelledby="coverage-h">
+      <div class="wrap">
+        <h2 id="coverage-h" class="reveal">Every construct, enough times.</h2>
+        <p class="section-lede reveal">One tower per grammar construct: every rule, branch, optional element and keyword choice. Height is the number of accepted examples. Drag to turn the city, hover a tower for details.</p>
+        <div class="cov-head reveal">
+          <div class="tabs" role="tablist" aria-label="Coverage language" id="cov-tabs"></div>
+          <div class="legend" aria-hidden="true"><span><i class="l0"></i>0</span><span><i class="l1"></i>1 to 2</span><span><i class="l3"></i>3 to 9</span><span><i class="l10"></i>10+</span></div>
+        </div>
+        <div class="city" id="city"><div class="plane" id="plane" role="list" aria-label="Grammar constructs and their example counts"></div></div>
+        <p class="cov-sum" id="cov-sum"></p>
+      </div>
+    </section>
+
+    <!-- BRIEF -->
+    <section class="brief" id="brief" aria-labelledby="brief-h">
+      <div class="wrap">
+        <h2 id="brief-h" class="reveal">Every requirement in the brief, with its evidence.</h2>
+        <div class="brief-groups" id="brief-groups"></div>
+      </div>
+    </section>
+
+    <!-- LIVE RUN -->
+    <section class="run" id="run" aria-labelledby="run-h">
+      <div class="wrap run-grid">
+        <div class="run-intro">
+          <p class="eyebrow">Run it live</p>
+          <h2 id="run-h">Generate a dataset right here.</h2>
+          <p class="section-lede">Pick a language or paste your own, choose the offline engine or your local Ollama model, and watch every candidate get verified.</p>
+          <ul class="files">
+            <li><code>grammar.lark</code><span>Formal syntax in EBNF. This is the reference parser.</span></li>
+            <li><code>spec.yaml</code><span>Semantic rules, plus optional describe templates for instructions.</span></li>
+            <li><code>seeds</code><span>A few valid example programs.</span></li>
+          </ul>
+          <p class="muted small run-note">The page talks to a server on this machine, and the server talks only to the Ollama daemon on this machine. No code or data leaves it.</p>
+        </div>
+
+        <div class="console" id="console">
+          <div class="con-bar">
+            <span class="con-title">Live run</span>
+            <span class="con-status" id="con-status" role="status">Connecting to the local server</span>
+          </div>
+
+          <div class="con-offline" id="con-offline" hidden>
+            <p><strong>The live server is not running.</strong> This page can show results and export the showcase datasets, but starting runs needs the server. Start it and reload:</p>
+            <pre class="code">python -m grammaforge.web</pre>
+          </div>
+
+          <form class="con-form" id="run-form" novalidate>
+            <div class="field">
+              <label for="f-lang">Language</label>
+              <select id="f-lang"></select>
+            </div>
+            <div class="field">
+              <label for="f-n">Programs to generate</label>
+              <input id="f-n" type="number" min="3" value="20" inputmode="numeric">
+              <span class="help" id="f-n-help">Each program becomes 4 to 5 training pairs.</span>
+            </div>
+            <fieldset class="field field-wide">
+              <legend>Engine</legend>
+              <div class="seg">
+                <label><input type="radio" name="backend" value="mock" checked><span>Offline engine<small>deterministic, seconds</small></span></label>
+                <label><input type="radio" name="backend" value="ollama" id="f-ollama"><span>Ollama LLM<small id="ollama-sub">checking</small></span></label>
+              </div>
+            </fieldset>
+            <div class="field" id="model-field" hidden>
+              <label for="f-model">Ollama model</label>
+              <select id="f-model"></select>
+            </div>
+            <div class="field">
+              <label for="f-seed">Random seed (optional)</label>
+              <input id="f-seed" type="number" placeholder="e.g. 42" inputmode="numeric">
+            </div>
+
+            <div class="custom field-wide" id="custom-box" hidden>
+              <div class="field">
+                <label for="c-grammar">grammar.lark</label>
+                <textarea id="c-grammar" rows="9" spellcheck="false"></textarea>
+              </div>
+              <div class="field">
+                <label for="c-spec">spec.yaml</label>
+                <textarea id="c-spec" rows="9" spellcheck="false"></textarea>
+              </div>
+              <div class="field field-wide">
+                <label for="c-seeds">Seed programs</label>
+                <textarea id="c-seeds" rows="7" spellcheck="false"></textarea>
+                <span class="help">Separate programs with a line containing only <code>---</code>.</span>
+              </div>
+            </div>
+
+            <div class="con-actions field-wide">
+              <button class="btn" type="submit" id="run-btn">Run pipeline</button>
+              <button class="btn btn-ghost" type="button" id="cancel-btn" hidden>Cancel</button>
+              <span class="form-error" id="form-error" role="alert"></span>
+            </div>
+          </form>
+
+          <div class="live" id="live" hidden>
+            <ol class="stages" id="stages"></ol>
+            <dl class="counters" id="counters"></dl>
+          </div>
+
+          <div class="results" id="results" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPORT -->
+    <section class="export" id="export" aria-labelledby="export-h">
+      <div class="wrap">
+        <h2 id="export-h" class="reveal">Take the data with you.</h2>
+        <p class="section-lede reveal">Each ZIP holds OpenAI chat JSONL, Alpaca JSONL, a leak-free train and validation split, every rejected candidate with its error, the full report and a dataset card. Runs you start above get the same export.</p>
+        <div class="export-grid" id="export-grid"></div>
+      </div>
+    </section>
+
+    <section class="limits-wrap" aria-labelledby="limits-h">
+      <div class="wrap">
+        <h3 id="limits-h">Known limits</h3>
+        <div class="limit-grid" id="limits"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <span class="brand"><span class="brand-mark" aria-hidden="true">G</span>GrammaForge</span>
+      <span class="muted small">Built for CodeRed'26 at BMSIT&amp;M, Unisys problem statement 04.</span>
+    </div>
+  </footer>
+
+  <div class="tip" id="tip" hidden></div>
+  <script src="data.js?v=1795718495"></script>
+  <script src="graph3d.js?v=1795718495"></script>
+  <script src="app.js?v=1795718495"></script>
+  <script src="live.js?v=1795718495"></script>
+</body>
+</html>

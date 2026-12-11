@@ -1,1 +1,1 @@
-SELECT t . transaction_id , t . amount , t . status FROM transactions t WHERE t . status != "completed" AND t . amount > 100 ORDER BY t . amount DESC LIMIT 500 ;
+SELECT t . transaction_id , t . amount , t . status FROM transactions AS t WHERE t . status != "completed" AND t . amount > 100 ORDER BY t . amount DESC LIMIT 500 ;

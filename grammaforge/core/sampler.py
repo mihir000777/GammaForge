@@ -115,7 +115,28 @@ class CoverageSampler:
         spec_declare_rules: dict[str, str] | None = None,
         spec_use_rules: dict[str, str] | None = None,
         spec_value_ranges: dict[str, tuple[float, float]] | None = None,
+        lexicon: Any = None,
+        spec_unique_rules: set[str] | None = None,
+        spec_required_children: dict[str, list[str]] | None = None,
+        record_hits: bool = True,
+        min_hits: int = 1,
+        alt_prior: dict[str, float] | None = None,
+        attempt_tracker: CoverageTracker | None = None,
+        boost_fn: Any = None,
+        ctx_prior: dict[tuple[str, str], float] | None = None,
+        rep_mean: dict[tuple[str, str], float] | None = None,
     ) -> None:
+        # ctx_prior: parent-annotated PCFG ((parent_rule, 'rule:idx') -> prob)
+        # rep_mean: mean repetition length per (parent_rule, item_rule), learned from seeds
+        self._ctx_prior = ctx_prior or {}
+        self._rep_mean = rep_mean or {}
+        self._pending_decl: list[tuple[str, str]] = []
+        # boost_fn('rule:idx') -> coverage deficit in [0, 1] (construct-level)
+        self._boost_fn = boost_fn
+        # alt_prior: PCFG weights learned from seeds ('rule:idx' -> prob within rule)
+        self._prior = alt_prior or {}
+        self._attempts = attempt_tracker
+        self.suppressed: set[str] = set()   # alts proven infeasible: no coverage boost
         self._loader = loader
         self._max_depth = max_depth
         self._tracker = coverage_tracker
@@ -125,8 +146,15 @@ class CoverageSampler:
         self._declare_rules = spec_declare_rules or {}
         self._use_rules = spec_use_rules or {}
         self._value_ranges = spec_value_ranges or {}
+        self._lexicon = lexicon
+        self._unique_rules = spec_unique_rules or set()
+        self._required = spec_required_children or {}
+        self._record_hits = record_hits
+        self._min_hits = max(1, min_hits)
         self._sym_table = SymbolTable()
         self._counter = 0
+        self._used_names: set[str] = set()
+        self._rule_counts: dict[str, int] = {}
 
     # ------------------------------------------------------------------
     # Public API
@@ -136,6 +164,9 @@ class CoverageSampler:
         """Derive a single program string from the start symbol."""
         self._sym_table.reset()
         self._counter = 0
+        self._used_names = set()
+        self._rule_counts = {}
+        self._pending_decl = []
         tokens = self._derive(NonTerminal("start"), depth=0)
         return " ".join(t for t in tokens if t)
 
@@ -146,7 +177,8 @@ class CoverageSampler:
     # Internal derivation
     # ------------------------------------------------------------------
 
-    def _weights(self, rule_name: str, depth: int) -> list[float]:
+    def _weights(self, rule_name: str, depth: int, boost: bool = True,
+                 ctx: str | None = None) -> list[float]:
         alts = self._rule_map.get(rule_name, [])
         if depth >= self._max_depth:
             # At depth limit: weight by minimum height; lowest height gets highest weight
@@ -159,15 +191,46 @@ class CoverageSampler:
             min_h = min(heights)
             # Give weight 10 to min-height alts, 0.01 to others
             return [10.0 if h == min_h else 0.01 for h in heights]
-        # Normal depth: boost uncovered alternatives
+        # Normal depth: boost alternatives in proportion to their coverage deficit
+        # (hits below min_hits), so every construct appears "enough times".
         weights = []
-        for i in range(len(alts)):
+        n = len(alts)
+        for i in range(n):
             key = f"{rule_name}:{i}"
-            if self._tracker and self._tracker.hit_count(key) == 0:
-                weights.append(3.0)
-            else:
-                weights.append(1.0)
+            p = self._ctx_prior.get((ctx, key)) if ctx is not None else None
+            if p is None:
+                p = self._prior.get(key, 1.0 / n)
+            w = p * n   # seed-learned PCFG prior (1.0 = uniform)
+            if boost and key not in self.suppressed:
+                if self._boost_fn is not None:
+                    w *= 1.0 + 4.0 * self._boost_fn(key)
+                elif self._tracker:
+                    deficit = max(0, self._min_hits - self._tracker.hit_count(key))
+                    w *= 1.0 + 4.0 * deficit / self._min_hits
+            weights.append(w)
         return weights
+
+    def _repetition_weights(self, name: str, alts: list, ctx: str, weights: list[float]) -> list[float]:
+        """For Lark repetition helpers (x* / x+), pick 'continue' vs 'stop' so the
+        expected list length matches what the seeds do in this parent context."""
+        rec = [i for i, a in enumerate(alts)
+               if any(isinstance(s, NonTerminal) and s.name == name for s in a.expansion)]
+        if not rec or len(rec) == len(alts):
+            return weights
+        item = None
+        for a in alts:
+            for s in a.expansion:
+                if isinstance(s, NonTerminal) and not s.name.startswith("__"):
+                    item = s.name
+                    break
+            if item:
+                break
+        mean = self._rep_mean.get((ctx, item)) if item else None
+        if mean is None:
+            return weights
+        p_cont = min(0.85, max(0.05, 1.0 - 1.0 / max(1.0, mean)))
+        return [p_cont / len(rec) if i in rec else (1 - p_cont) / (len(alts) - len(rec))
+                for i in range(len(alts))]
 
     def _alt_height(self, alt: Rule) -> int:
         """Cost of one alternative = max height of its non-terminal symbols."""
@@ -177,7 +240,8 @@ class CoverageSampler:
                 cost = max(cost, self._min_heights.get(sym.name, 10_000))
         return cost
 
-    def _derive(self, symbol: NonTerminal | Terminal, depth: int) -> list[str]:
+    def _derive(self, symbol: NonTerminal | Terminal, depth: int,
+                ctx: str | None = None, counter: dict | None = None) -> list[str]:
         """
         Returns a list of token strings. Caller joins with spaces.
         Never returns an empty list for a required symbol.
@@ -191,16 +255,46 @@ class CoverageSampler:
                 # Unknown rule — emit placeholder
                 return [f"__MISSING_{symbol.name}__"]
 
-            weights = self._weights(symbol.name, depth)
-            chosen_idx = random.choices(range(len(alts)), weights=weights, k=1)[0]
-            chosen = alts[chosen_idx]
+            weights = self._weights(symbol.name, depth, ctx=ctx)
+            if symbol.name.startswith("__") and ctx is not None and depth < self._max_depth:
+                weights = self._repetition_weights(symbol.name, alts, ctx, weights)
+            self._rule_counts[symbol.name] = self._rule_counts.get(symbol.name, 0) + 1
+
+            # Required-child hint (spec.yaml required_child): re-derive a parent
+            # a few times until it actually contains the required child.
+            required = self._required.get(symbol.name, [])
+            attempts = 8 if required and depth < self._max_depth else 1
+            for attempt in range(attempts):
+                if attempt:  # retries fall back to the seed prior (no coverage boost)
+                    weights = self._weights(symbol.name, depth, boost=False, ctx=ctx)
+                if attempt:  # roll back names declared by the discarded attempt
+                    self._sym_table.declared = {k: list(v) for k, v in saved_decl.items()}
+                    self._used_names = set(saved_used)
+                saved_decl = {k: list(v) for k, v in self._sym_table.declared.items()}
+                saved_used = set(self._used_names)
+                before = {c: self._rule_counts.get(c, 0) for c in required}
+                chosen_idx = random.choices(range(len(alts)), weights=weights, k=1)[0]
+                chosen = alts[chosen_idx]
+                if symbol.name.startswith("__") and ctx is not None:
+                    # Lark-internal helper (repetition/group): tokens belong to the visible parent
+                    tokens = self._derive_expansion(ctx, chosen, depth, counter)
+                else:
+                    mark = len(self._pending_decl)
+                    tokens = self._derive_expansion(symbol.name, chosen, depth, {})
+                    # commit names declared by this node only after its body is derived,
+                    # so `var x = x` style self-references cannot occur
+                    for cat, nm in self._pending_decl[mark:]:
+                        self._sym_table.declared.setdefault(cat, []).append(nm)
+                    del self._pending_decl[mark:]
+                if all(self._rule_counts.get(c, 0) > before[c] for c in required):
+                    break
 
             # Record coverage hit only for user-visible rules (not __ internals)
-            if self._tracker and not symbol.name.startswith("__"):
-                self._tracker.record_hit(f"{symbol.name}:{chosen_idx}")
-
-            # Symbol-table awareness
-            tokens = self._derive_expansion(symbol.name, chosen, depth)
+            if not symbol.name.startswith("__"):
+                if self._tracker and self._record_hits:
+                    self._tracker.record_hit(f"{symbol.name}:{chosen_idx}")
+                if self._attempts is not None:
+                    self._attempts.record_hit(f"{symbol.name}:{chosen_idx}")
             if symbol.name.startswith("__"):
                 return tokens  # __ star/opt rules may legitimately derive empty
             return tokens if tokens else [f"__EMPTY_{symbol.name}__"]
@@ -208,7 +302,7 @@ class CoverageSampler:
         return []
 
     def _derive_expansion(
-        self, rule_name: str, rule: Rule, depth: int
+        self, rule_name: str, rule: Rule, depth: int, counter: dict | None = None
     ) -> list[str]:
         """
         Derive all symbols in a rule expansion, handling declare/use semantics.
@@ -218,15 +312,19 @@ class CoverageSampler:
         for sym in rule.expansion:
             if isinstance(sym, Terminal):
                 # Check if this terminal is a name/identifier for a declare/use rule
-                val = self._terminal_text_for_rule(rule_name, sym.name)
+                pos = None
+                if counter is not None:
+                    pos = counter.get(sym.name, 0)
+                    counter[sym.name] = pos + 1
+                val = self._terminal_text_for_rule(rule_name, sym.name, pos)
                 tokens.append(val)
             elif isinstance(sym, NonTerminal):
-                sub = self._derive(sym, depth + 1)
+                sub = self._derive(sym, depth + 1, rule_name, counter)
                 tokens.extend(sub)
 
         return tokens
 
-    def _terminal_text_for_rule(self, rule_name: str, terminal_name: str) -> str:
+    def _terminal_text_for_rule(self, rule_name: str, terminal_name: str, pos: int | None = None) -> str:
         """
         If the containing rule is a declare or use node and the terminal
         is an identifier-like terminal, inject symbol table awareness.
@@ -235,21 +333,61 @@ class CoverageSampler:
 
         if is_ident_terminal and rule_name in self._declare_rules:
             category = self._declare_rules[rule_name]
-            return self._sym_table.declare(category)
+            return self._declare_name(category, rule_name, terminal_name)
 
         if is_ident_terminal and rule_name in self._use_rules:
             category = self._use_rules[rule_name]
-            return self._sym_table.use(category)
+            names = self._sym_table.declared.get(category, [])
+            if names:
+                return random.choice(names)
+            return self._declare_name(category, rule_name, terminal_name)
 
         if terminal_name.upper() in ("INT", "INTEGER") and rule_name in self._value_ranges:
             lo, hi = self._value_ranges[rule_name]
+            seeded = self._lexicon_pick(rule_name, terminal_name)
+            if seeded and seeded.isdigit() and lo <= int(seeded) <= hi and random.random() < 0.5:
+                return seeded
             return str(random.randint(int(lo), int(hi)))
 
         if terminal_name.upper() in ("FLOAT", "NUMBER", "DECIMAL") and rule_name in self._value_ranges:
             lo, hi = self._value_ranges[rule_name]
             return str(round(random.uniform(lo, hi), 2))
 
+        if is_ident_terminal and rule_name in self._unique_rules:
+            return self._fresh_name(rule_name, terminal_name)
+
+        seeded = self._lexicon_pick(rule_name, terminal_name, pos=pos)
+        if seeded is not None:
+            return seeded
         return self._terminal_text(terminal_name)
+
+    # ------------------------------------------------------------------
+    # Seed-lexicon helpers
+    # ------------------------------------------------------------------
+
+    def _lexicon_pick(self, rule_name: str, terminal_name: str, fresh: bool = False,
+                      pos: int | None = None) -> str | None:
+        if self._lexicon is None:
+            return None
+        return self._lexicon.pick(rule_name, terminal_name, self._used_names if fresh else None, pos=pos)
+
+    def _fresh_name(self, rule_name: str, terminal_name: str) -> str:
+        name = self._lexicon_pick(rule_name, terminal_name, fresh=True)
+        if name is None or name in self._used_names:
+            self._counter += 1
+            name = _pick_ident(self._counter + len(self._used_names))
+            while name in self._used_names:
+                self._counter += 1
+                name = f"{_pick_ident(self._counter)}_{self._counter}"
+        self._used_names.add(name)
+        return name
+
+    def _declare_name(self, category: str, rule_name: str, terminal_name: str) -> str:
+        if self._lexicon is None:
+            return self._sym_table.declare(category)
+        name = self._fresh_name(rule_name, terminal_name)
+        self._pending_decl.append((category, name))
+        return name
 
     def _terminal_text(self, name: str) -> str:
         """

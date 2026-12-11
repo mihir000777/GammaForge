@@ -54,8 +54,9 @@ class EvalHarness:
         val_path   = self._run_dir / "val.jsonl"
         train_path = self._run_dir / "train.jsonl"
 
-        val_samples   = self._load_jsonl(val_path)
-        train_samples = self._load_jsonl(train_path)
+        # Only "generate" tasks are comparable (instruction -> program)
+        val_samples   = [r for r in self._load_jsonl(val_path) if self._is_generate(r)]
+        train_samples = [r for r in self._load_jsonl(train_path) if self._is_generate(r)]
 
         if not val_samples:
             # Fall back: create synthetic eval instructions
@@ -79,16 +80,22 @@ class EvalHarness:
 
             # Prompt A — grammar description only
             prompt_a = self._build_prompt_a(instruction, grammar_desc)
-            response_a = self._client.generate(prompt_a, max_tokens=512)
-            syn_a, sem_a = self._check(response_a, parser)
+            try:
+                response_a = self._client.generate(prompt_a, max_tokens=256)
+                syn_a, sem_a = self._check(response_a, parser)
+            except Exception:  # noqa: BLE001
+                syn_a, sem_a = False, False
             a_syntax_ok += int(syn_a)
             a_sem_ok    += int(sem_a)
 
             # Prompt B — few-shot with k examples from train
             shots = random.sample(shot_pool, min(k_shot, len(shot_pool)))
             prompt_b = self._build_prompt_b(instruction, grammar_desc, shots)
-            response_b = self._client.generate(prompt_b, max_tokens=512)
-            syn_b, sem_b = self._check(response_b, parser)
+            try:
+                response_b = self._client.generate(prompt_b, max_tokens=256)
+                syn_b, sem_b = self._check(response_b, parser)
+            except Exception:  # noqa: BLE001
+                syn_b, sem_b = False, False
             b_syntax_ok += int(syn_b)
             b_sem_ok    += int(sem_b)
 
@@ -137,7 +144,7 @@ class EvalHarness:
             f"Here are {len(shots)} examples:\n\n{examples}\n\n"
             f"Now write a valid program for:\n"
             f"Instruction: {instruction}\n"
-            f"Return ONLY the program."
+            f"Return ONLY the valid program with no markdown or explanations."
         )
 
     # ------------------------------------------------------------------
@@ -146,7 +153,13 @@ class EvalHarness:
 
     def _check(self, response: str, parser) -> tuple[bool, bool]:
         """Returns (syntax_ok, semantic_ok)."""
-        code = response.strip()
+        import re
+        m = re.search(r"```[\w]*\n?(.*?)```", response, re.DOTALL)
+        code = m.group(1).strip() if m else response.strip()
+        # Strip surrounding conversational prose for COBOL programs if present
+        cobol_m = re.search(r"(IDENTIFICATION\s+DIVISION\..*?STOP\s+RUN\.)", code, re.DOTALL | re.IGNORECASE)
+        if cobol_m:
+            code = cobol_m.group(1).strip()
         try:
             tree = parser.parse(code)
         except LarkError:
@@ -162,6 +175,10 @@ class EvalHarness:
             f"Rules ({len(rules)}): {', '.join(rules[:20])}"
             + (" ..." if len(rules) > 20 else "")
         )
+
+    @staticmethod
+    def _is_generate(rec: dict) -> bool:
+        return rec.get("metadata", {}).get("task_type", "generate") == "generate"
 
     def _load_jsonl(self, path: Path) -> list[dict]:
         if not path.exists():

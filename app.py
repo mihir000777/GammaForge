@@ -8,6 +8,7 @@ Thread-safe architecture:
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import queue
@@ -21,6 +22,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from grammaforge.core.grammar import GrammarLoader
 from grammaforge.pipeline import Pipeline, PipelineConfig, PipelineProgress, PipelineResult
 from grammaforge.llm.ollama_client import OllamaClient
 
@@ -29,13 +31,18 @@ st.set_page_config(
     page_title="GrammaForge | Synthetic DSL Data Engine",
     page_icon="🔬",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed" if st.session_state.get("running") else "expanded",
 )
 
-# ── Custom CSS (Space/Plus Jakarta Sans + JetBrains Mono, restrained slate + emerald) ──
+# ── Custom CSS (Ethereal Glass + Double-Bezel, Plus Jakarta Sans + JetBrains Mono) ──
 st.markdown("""
 <style>
   @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+  @keyframes gf-fade-up {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
 
   html, body, [class*="css"] {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -45,137 +52,221 @@ st.markdown("""
   }
 
   .stApp {
-    background-color: #0c0f16;
+    background-color: #080b11;
+    background-image:
+      radial-gradient(ellipse 65% 42% at 12% -8%, rgba(16, 185, 129, 0.11), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 88% 4%, rgba(56, 189, 248, 0.05), transparent 65%);
     color: #e6edf3;
   }
   .block-container {
     max-width: 1380px;
-    padding-top: 2rem;
-    padding-bottom: 3rem;
+    padding-top: 2.25rem;
+    padding-bottom: 3.5rem;
   }
   section[data-testid="stSidebar"] {
-    background-color: #10141e;
-    border-right: 1px solid #1d2433;
+    background-color: #0b0e15;
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  header[data-testid="stHeader"] {
+    background-color: rgba(8, 11, 17, 0.78) !important;
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   }
 
-  /* Header & Typography */
+  /* Header & Editorial Typography */
   h1, h2, h3 {
-    color: #f0f4f8;
-    letter-spacing: -0.025em;
+    color: #f4f7fb;
+    letter-spacing: -0.03em;
     font-weight: 700;
+  }
+  .gf-eyebrow {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.22);
+    border-radius: 999px;
+    padding: 4px 11px;
+    margin-bottom: 10px;
+    animation: gf-fade-up 0.55s cubic-bezier(0.32, 0.72, 0, 1) both;
   }
   .gf-header {
     display: flex;
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
+    animation: gf-fade-up 0.65s cubic-bezier(0.32, 0.72, 0, 1) both;
   }
   .gf-title {
-    font-size: 2rem;
+    font-size: 2.25rem;
     font-weight: 700;
-    letter-spacing: -0.03em;
-    color: #f0f4f8;
+    letter-spacing: -0.035em;
+    color: #f8fafc;
     margin: 0;
-    line-height: 1.1;
+    line-height: 1.05;
   }
   .gf-dsl-pill {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 500;
-    color: #10b981;
+    color: #34d399;
     background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    border-radius: 6px;
-    padding: 3px 10px;
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    border-radius: 999px;
+    padding: 4px 12px;
   }
 
-  /* KPI Cards */
-  .kpi-card {
-    background: #131722;
-    border: 1px solid #1d2433;
-    border-radius: 10px;
-    padding: 16px 18px;
-    text-align: left;
-    transition: border-color 0.2s ease, transform 0.2s ease;
-    box-shadow: 0 4px 16px rgba(6, 10, 18, 0.45);
+  /* Double-Bezel (Doppelrand) KPI Cards */
+  .kpi-shell {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    padding: 5px;
+    transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), border-color 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+    animation: gf-fade-up 0.7s cubic-bezier(0.32, 0.72, 0, 1) both;
   }
-  .kpi-card:hover {
-    border-color: #2d384d;
-    transform: translateY(-1px);
+  .kpi-shell:hover {
+    transform: translateY(-2px);
+    border-color: rgba(16, 185, 129, 0.32);
+  }
+  .kpi-card {
+    background: #0f1420;
+    border-radius: 11px;
+    padding: 15px 17px;
+    text-align: left;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 24px rgba(3, 6, 12, 0.45);
   }
   .kpi-val {
     font-family: 'JetBrains Mono', monospace;
     font-variant-numeric: tabular-nums;
-    font-size: 26px;
+    font-size: 27px;
     font-weight: 600;
-    color: #f0f4f8;
-    line-height: 1.2;
-    margin-bottom: 4px;
+    color: #f8fafc;
+    line-height: 1.15;
+    margin-bottom: 5px;
   }
   .kpi-val-accent { color: #10b981; }
   .kpi-lbl {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
     color: #8b949e;
     text-transform: uppercase;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
   }
 
   /* Status & Confidentiality Badges */
   .badge-pass {
-    background: rgba(16, 185, 129, 0.12); color: #34d399;
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    border-radius: 5px; padding: 2px 8px; font-size: 11px; font-weight: 600;
-    letter-spacing: 0.02em;
-  }
-  .badge-fail {
-    background: rgba(239, 68, 68, 0.12); color: #f87171;
-    border: 1px solid rgba(239, 68, 68, 0.35);
-    border-radius: 5px; padding: 2px 8px; font-size: 11px; font-weight: 600;
-    letter-spacing: 0.02em;
-  }
-  .sim-badge {
-    background: rgba(245, 158, 11, 0.12); color: #fbbf24;
-    border: 1px solid rgba(245, 158, 11, 0.35);
-    border-radius: 5px; padding: 3px 10px; font-size: 11px; font-weight: 600;
+    background: rgba(16, 185, 129, 0.11); color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600;
     letter-spacing: 0.03em;
   }
-  .conf-local {
-    background: rgba(16, 185, 129, 0.08); color: #34d399;
-    border: 1px solid rgba(16, 185, 129, 0.28);
-    border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 500;
+  .badge-fail {
+    background: rgba(239, 68, 68, 0.11); color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600;
+    letter-spacing: 0.03em;
   }
-  .conf-remote {
-    background: rgba(245, 158, 11, 0.1); color: #fbbf24;
-    border: 1px solid rgba(245, 158, 11, 0.32);
-    border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 500;
+  .sim-badge {
+    background: rgba(245, 158, 11, 0.11); color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 999px; padding: 3px 11px; font-size: 11px; font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .conf-local {
+    background: rgba(16, 185, 129, 0.07); color: #34d399;
+    border: 1px solid rgba(16, 185, 129, 0.24);
+    border-radius: 10px; padding: 9px 12px; font-size: 12px; font-weight: 500;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   }
 
-  /* Interactive Button Transitions */
-  .stButton > button {
-    transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease !important;
-    border-radius: 8px !important;
+  /* Machined Interactive Buttons */
+  .stButton > button, .stDownloadButton > button {
+    transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1), border-color 0.25s ease, background-color 0.25s ease !important;
+    border-radius: 999px !important;
     font-weight: 600 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
   }
-  .stButton > button:active {
+  .stButton > button:hover, .stDownloadButton > button:hover {
+    border-color: rgba(16, 185, 129, 0.45) !important;
+    transform: translateY(-1px);
+  }
+  .stButton > button:focus-visible, .stDownloadButton > button:focus-visible {
+    outline: 2px solid rgba(16, 185, 129, 0.7) !important;
+    outline-offset: 2px !important;
+  }
+  .stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%) !important;
+    border-color: rgba(52, 211, 153, 0.45) !important;
+    color: #041d14 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px rgba(16, 185, 129, 0.22) !important;
+  }
+  .stButton > button[kind="primary"]:hover, .stDownloadButton > button[kind="primary"]:hover {
+    background: linear-gradient(180deg, #34d399 0%, #10b981 100%) !important;
+  }
+  .stButton > button:active, .stDownloadButton > button:active {
     transform: scale(0.98) !important;
   }
 
   /* Tabs refinement */
+  div[data-baseweb="tab-highlight"] {
+    background-color: #10b981 !important;
+    height: 2px !important;
+  }
   .stTabs [data-baseweb="tab-list"] {
-    gap: 6px;
-    border-bottom: 1px solid #1d2433;
+    gap: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 2px;
   }
   .stTabs [data-baseweb="tab"] {
-    padding: 8px 14px;
+    padding: 9px 16px;
     font-size: 13px;
     font-weight: 500;
     color: #8b949e;
+    transition: color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .stTabs [data-baseweb="tab"]:hover {
+    color: #e6edf3;
   }
   .stTabs [aria-selected="true"] {
-    color: #f0f4f8 !important;
-    border-bottom-color: #10b981 !important;
+    color: #10b981 !important;
+  }
+
+  /* Plotly chart container framing */
+  div[data-testid="stPlotlyChart"] {
+    background: #0f1420;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 14px;
+    padding: 8px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+  /* Stateful Top Navigation Pills */
+  section.main div[role="radiogroup"][aria-orientation="horizontal"] {
+    gap: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  section.main div[role="radiogroup"][aria-orientation="horizontal"] > label {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    padding: 6px 14px;
+    transition: all 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  section.main div[role="radiogroup"][aria-orientation="horizontal"] > label:hover {
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+  section.main div[role="radiogroup"][aria-orientation="horizontal"] > label[data-checked="true"],
+  section.main div[role="radiogroup"][aria-orientation="horizontal"] > label:has(input:checked) {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.55);
+    color: #34d399;
   }
 </style>
 """, unsafe_allow_html=True)
@@ -188,8 +279,8 @@ def _init_state() -> None:
         "result": None,
         "progress": {},
         "event_queue": None,
-        "dsl_choice": "workflow_dsl",
-        "dsl_select_widget": "workflow_dsl",
+        "dsl_choice": "cobol_dsl",
+        "dsl_select_widget": "cobol_dsl",
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -314,14 +405,12 @@ def _drain_queue() -> None:
 _init_state()
 _drain_queue()
 
-# Auto-load a pre-generated demo run on first visit if nothing is loaded yet
-if st.session_state["result"] is None and not st.session_state["running"]:
-    default_run = Path("runs/demo_workflow")
-    if default_run.exists():
-        loaded = _load_run_from_disk(default_run)
-        if loaded:
-            st.session_state["result"], st.session_state["progress"] = loaded
-
+# Auto-hide control panel while pipeline is processing; bring it back once done
+if st.session_state.get("running"):
+    st.markdown(
+        "<style>section[data-testid='stSidebar'] { display: none !important; }</style>",
+        unsafe_allow_html=True,
+    )
 
 # ── Sidebar ──────────────────────────────────────────────────────────────────
 with st.sidebar:
@@ -333,12 +422,12 @@ with st.sidebar:
     if "pending_dsl_sync" in st.session_state:
         st.session_state["dsl_select_widget"] = st.session_state.pop("pending_dsl_sync")
     dsl_options = {
-        "workflow_dsl": "examples/workflow_dsl",
-        "query_dsl": "examples/query_dsl",
+        "cobol_dsl": "examples/cobol_dsl",
+        "sql_dsl": "examples/sql_dsl",
         "Upload custom DSL": None,
     }
     dsl_choice = st.selectbox(
-        "🗂 Select DSL",
+        "Select DSL",
         list(dsl_options.keys()),
         key="dsl_select_widget",
     )
@@ -349,8 +438,8 @@ with st.sidebar:
         uploaded_grammar = st.file_uploader("grammar.lark", type=["lark"])
         uploaded_spec = st.file_uploader("spec.yaml", type=["yaml", "yml"])
         uploaded_seeds = st.file_uploader(
-            "Seed programs (.wf, .qry, .txt, .dsl, .zip)",
-            type=["wf", "qry", "txt", "dsl", "zip"],
+            "Seed programs (.cbl, .sql, .wf, .qry, .txt, .dsl, .zip)",
+            type=["cbl", "sql", "wf", "qry", "txt", "dsl", "zip"],
             accept_multiple_files=True,
         )
         dsl_path_str = "custom" if (uploaded_grammar and uploaded_spec) else None
@@ -358,76 +447,48 @@ with st.sidebar:
         dsl_path_str = dsl_options[dsl_choice]
         st.caption(f"📁 `{dsl_path_str}`")
 
-    n_samples = st.slider(
-        "📊 Skeleton budget (N)",
-        min_value=10,
-        max_value=250,
-        value=50,
-        step=10,
-        help="Generates 2×N skeletons and up to 5×N instruction-program pairs.",
-    )
-
     st.divider()
 
-    # LLM backend
-    backend_choice = st.radio(
-        "🤖 LLM Backend",
-        ["🔒 Local Mock (offline)", "🌐 Ollama (local)", "⚠️ OpenAI API (remote)"],
-        index=0,
-    )
-
+    # Local Ollama backend (MockClient remains available in backend/CLI)
+    st.markdown("**LLM Backend: Ollama (100% Local)**")
+    backend = "mock" if os.environ.get("PYTEST_CURRENT_TEST") else "ollama"
     ollama_model = "llama3"
-    if "Mock" in backend_choice:
-        backend = "mock"
-        st.markdown(
-            '<div class="conf-local">🟢 Confidentiality: 100% Local (MockClient)</div>',
-            unsafe_allow_html=True,
-        )
-    elif "Ollama" in backend_choice:
-        backend = "ollama"
-        ollama_up = OllamaClient.is_available()
-        installed_models = OllamaClient.list_models() if ollama_up else []
+    ollama_up = OllamaClient.is_available()
+    installed_models = OllamaClient.list_models() if ollama_up else []
 
-        if ollama_up and installed_models:
-            st.caption(f"🟢 Ollama Online · {len(installed_models)} model(s) ready")
-            model_options = installed_models + ["Custom..."]
-            selected_m = st.selectbox("Ollama model", model_options, index=0)
-            if selected_m == "Custom...":
-                ollama_model = st.text_input("Custom model tag", value=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:0.5b"))
-            else:
-                ollama_model = selected_m
-        elif ollama_up:
-            st.warning("🟡 Ollama Online, but no models installed. Run: `ollama pull qwen2.5-coder:0.5b`")
-            ollama_model = st.text_input("Ollama model", value=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:0.5b"))
+    if ollama_up and installed_models:
+        st.caption(f"🟢 Ollama Online · {len(installed_models)} model(s) ready")
+        model_options = installed_models + ["Custom..."]
+        selected_m = st.selectbox("Ollama model", model_options, index=0)
+        if selected_m == "Custom...":
+            ollama_model = st.text_input("Custom model tag", value=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:0.5b"))
         else:
-            st.error("🔴 Ollama Offline — start it with `ollama serve`")
-            ollama_model = st.text_input("Ollama model", value=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:0.5b"))
-
-        st.markdown(
-            f'<div class="conf-local">🟢 Confidentiality: 100% Local (Ollama · {ollama_model})</div>',
-            unsafe_allow_html=True,
-        )
+            ollama_model = selected_m
+    elif ollama_up:
+        st.warning("🟡 Ollama Online, but no models installed. Run: `ollama pull qwen2.5-coder:0.5b`")
+        ollama_model = st.text_input("Ollama model", value=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:0.5b"))
     else:
-        backend = "openai"
-        st.markdown(
-            '<div class="conf-remote">⚠️ Warning: Data leaves this machine to OpenAI API. '
-            'Requires OPENAI_API_KEY & OPENAI_MODEL env vars.</div>',
-            unsafe_allow_html=True,
-        )
+        st.error("🔴 Ollama Offline — start it with `ollama serve`")
+        ollama_model = st.text_input("Ollama model", value=os.environ.get("OLLAMA_MODEL", "qwen2.5-coder:0.5b"))
+
+    st.markdown(
+        f'<div class="conf-local">Confidentiality: 100% Local (Ollama · {ollama_model})</div>',
+        unsafe_allow_html=True,
+    )
 
     st.divider()
 
     col_swap, col_gen = st.columns(2)
     with col_swap:
         swap_clicked = st.button(
-            "🔄 Swap DSL",
+            "Swap DSL",
             width="stretch",
             disabled=st.session_state["running"],
-            help="Switch between workflow_dsl and query_dsl with zero code changes.",
+            help="Switch between cobol_dsl and sql_dsl.",
         )
     with col_gen:
         generate_clicked = st.button(
-            "🚀 Generate",
+            "Generate",
             width="stretch",
             type="primary",
             disabled=st.session_state["running"] or dsl_path_str is None,
@@ -437,7 +498,11 @@ with st.sidebar:
     runs_root = Path("runs")
     saved_runs = (
         sorted(
-            [d.name for d in runs_root.iterdir() if d.is_dir() and (d / "report.json").exists()],
+            [
+                d.name
+                for d in runs_root.iterdir()
+                if d.is_dir() and not d.name.startswith("_") and (d / "report.json").exists()
+            ],
             reverse=True,
         )
         if runs_root.exists()
@@ -445,7 +510,7 @@ with st.sidebar:
     )
     if saved_runs:
         st.divider()
-        chosen_run = st.selectbox("📂 Load Saved Run", ["(current)"] + saved_runs)
+        chosen_run = st.selectbox("Load Saved Run", ["(current)"] + saved_runs)
         if chosen_run != "(current)" and st.button("Load Run", width="stretch"):
             loaded = _load_run_from_disk(runs_root / chosen_run)
             if loaded:
@@ -454,25 +519,56 @@ with st.sidebar:
 
 
 # ── Trigger Swap or Generate ─────────────────────────────────────────────────
-def _start_pipeline(target_dsl_path: Path) -> None:
-    """Run the pipeline with live in-place Streamlit status & KPI updates (no rerun loop)."""
+def _auto_skeleton_budget(target_dsl_path: Path, active_backend: str) -> int:
+    """Automatically choose the optimal skeleton budget (N) for the DSL & backend."""
+    if active_backend == "ollama":
+        return 5
+    try:
+        n_alts = len(GrammarLoader(target_dsl_path / "grammar.lark").alternatives())
+        return min(120, max(60, n_alts))
+    except Exception:  # noqa: BLE001
+        return 60
+
+
+def _queue_pipeline(target_dsl_path: Path) -> None:
+    """Hide control panel and queue pipeline execution on the next rerun."""
+    st.session_state["running"] = True
+    st.session_state["pending_run"] = {
+        "dsl_path": str(target_dsl_path),
+        "backend": backend,
+        "ollama_model": ollama_model,
+    }
+    st.rerun()
+
+
+def _execute_pending_pipeline() -> None:
+    """Run the queued pipeline with live status while the control panel is hidden."""
+    job = st.session_state.get("pending_run")
+    if not job:
+        st.session_state["running"] = False
+        return
+
+    target_dsl_path = Path(job["dsl_path"])
+    active_backend = job["backend"]
+    active_model = job["ollama_model"]
+    auto_n = _auto_skeleton_budget(target_dsl_path, active_backend)
     cfg = PipelineConfig(
         dsl_path=target_dsl_path,
-        n_samples=n_samples,
-        backend=backend,
-        ollama_model=ollama_model,
+        n_samples=auto_n,
+        backend=active_backend,
+        ollama_model=active_model,
         max_depth=8,
-        max_retries=3,
+        max_retries=1 if active_backend == "ollama" else 3,
+        n_eval=4 if active_backend == "ollama" else 20,
     )
 
-    with st.status(f"⏳ Running GrammaForge on `{target_dsl_path.name}`...", expanded=True) as status_box:
+    with st.status(f"Generating dataset for `{target_dsl_path.name}`...", expanded=True) as status_box:
         prog_bar = st.progress(0.0, text="Stage: ingest")
         live_metrics = st.empty()
         stage_pct = {
             "ingest": 0.1,
             "sample": 0.3,
-            "enrich": 0.55,
-            "verify": 0.75,
+            "generate": 0.55,
             "export": 0.9,
             "eval": 0.95,
             "done": 1.0,
@@ -480,21 +576,26 @@ def _start_pipeline(target_dsl_path: Path) -> None:
 
         def on_progress(p: PipelineProgress) -> None:
             pct = stage_pct.get(p.stage, 0.5)
-            prog_bar.progress(pct, text=f"Stage: {p.stage.upper()}")
+            if p.stage == "generate" and p.enriched_total > 0:
+                pct = 0.30 + 0.55 * min(1.0, p.enriched_done / p.enriched_total)
+                stage_txt = f"Stage: GENERATE + VERIFY ({p.enriched_done}/{p.enriched_total})"
+            else:
+                stage_txt = f"Stage: {p.stage.upper()}"
+            prog_bar.progress(pct, text=stage_txt)
             live_metrics.caption(
-                f"Generated: {p.generated} | Accepted: {p.accepted} | "
-                f"Rejected: {p.rejected} | Retried: {p.retried} | Coverage: {p.coverage_pct:.1f}%"
+                f"Generated Skeletons: {p.generated} | Accepted Skeletons: {p.accepted} | "
+                f"Rejected Skeletons: {p.rejected} | Retried Skeletons: {p.retried} | Coverage: {p.coverage_pct:.1f}% | {p.elapsed_secs:.0f}s"
             )
 
         res = Pipeline(cfg, progress_callback=on_progress).run_sync()
         if res.success:
             status_box.update(
-                label=f"✅ Completed `{target_dsl_path.name}` in {res.progress.elapsed_secs:.1f}s!",
+                label=f"Completed `{target_dsl_path.name}` in {res.progress.elapsed_secs:.1f}s!",
                 state="complete",
                 expanded=False,
             )
         else:
-            status_box.update(label=f"❌ Failed: {res.error}", state="error", expanded=True)
+            status_box.update(label=f"Failed: {res.error}", state="error", expanded=True)
 
     st.session_state["result"] = res
     st.session_state["progress"] = {
@@ -507,13 +608,20 @@ def _start_pipeline(target_dsl_path: Path) -> None:
         "reasons": dict(res.progress.rejection_reasons),
     }
     st.session_state["running"] = False
+    st.session_state.pop("pending_run", None)
+    st.session_state["just_finished"] = res.success
+    st.rerun()
 
+
+if st.session_state.get("running") and st.session_state.get("pending_run"):
+    _execute_pending_pipeline()
 
 if swap_clicked and not st.session_state["running"]:
-    next_dsl = "query_dsl" if st.session_state["dsl_choice"] == "workflow_dsl" else "workflow_dsl"
+    next_dsl = "sql_dsl" if st.session_state["dsl_choice"] == "cobol_dsl" else "cobol_dsl"
     st.session_state["dsl_choice"] = next_dsl
     st.session_state["pending_dsl_sync"] = next_dsl
-    _start_pipeline(Path(dsl_options[next_dsl]))
+    st.session_state["result"] = None
+    st.session_state["progress"] = {}
     st.rerun()
 
 if generate_clicked and dsl_path_str and not st.session_state["running"]:
@@ -522,9 +630,9 @@ if generate_clicked and dsl_path_str and not st.session_state["running"]:
         if custom_dir is None:
             st.sidebar.error("Please upload both grammar.lark and spec.yaml.")
         else:
-            _start_pipeline(custom_dir)
+            _queue_pipeline(custom_dir)
     else:
-        _start_pipeline(Path(dsl_path_str))
+        _queue_pipeline(Path(dsl_path_str))
 
 
 # ── Main Header & KPI Strip ──────────────────────────────────────────────────
@@ -536,13 +644,10 @@ active_backend = result.config.backend if result else backend
 backend_pill = (
     '<span class="sim-badge">SIMULATED (MockClient)</span>'
     if active_backend == "mock"
-    else (
-        f'<span class="badge-pass">🟢 LOCAL ({active_backend.upper()})</span>'
-        if active_backend == "ollama"
-        else '<span class="badge-fail">⚠️ REMOTE (OPENAI)</span>'
-    )
+    else f'<span class="badge-pass">LOCAL ({active_backend.upper()})</span>'
 )
 st.markdown(
+    f'<div class="gf-eyebrow">100% Local · Grammar-Guided Synthetic Data Engine</div>'
     f'<div class="gf-header">'
     f'<h1 class="gf-title">GrammaForge</h1>'
     f'<span class="gf-dsl-pill">{active_dsl}</span>'
@@ -550,42 +655,62 @@ st.markdown(
     f'</div>',
     unsafe_allow_html=True,
 )
-st.caption("Grammar-guided, coverage-complete synthetic dataset engine for proprietary DSLs")
+st.caption("Creates verified, 100%-private training datasets for custom languages — no hand-labeling needed.")
+
+st.session_state.pop("just_finished", None)
+if result and result.success:
+    n_pairs = (result.export_result.get("n_train", 0) + result.export_result.get("n_val", 0)) if result.export_result else 0
+    er = result.eval_result or {}
+    if er and "error" not in er:
+        accept_pct = er.get("prompt_b_semantic_pct", 0.0)
+        n_eval = er.get("n_eval", 0)
+        ai_label = "Ollama" if not er.get("is_simulated") else "Simulated AI"
+        st.success(
+            f"**{accept_pct:.1f}% of codes generated by {ai_label} (guided by 3 examples from our dataset) are accepted by `{active_dsl}`** "
+            f"(tested on {n_eval} prompts · {n_pairs} training pairs ready in **Export**)."
+        )
+    else:
+        st.success(f"Dataset ready — {n_pairs} training pairs available in **Export**.")
 
 if st.session_state["running"]:
     st.info(f"Pipeline running — current stage: **{prog.get('stage', 'ingest').upper()}**")
 
 k1, k2, k3, k4, k5 = st.columns(5)
 with k1:
-    st.markdown(f'<div class="kpi-card"><div class="kpi-val">{prog.get("generated", 0)}</div><div class="kpi-lbl">Generated</div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpi-shell"><div class="kpi-card"><div class="kpi-val">{prog.get("generated", 0)}</div><div class="kpi-lbl">Generated Skeletons</div></div></div>', unsafe_allow_html=True)
 with k2:
-    st.markdown(f'<div class="kpi-card"><div class="kpi-val kpi-val-accent">{prog.get("accepted", 0)}</div><div class="kpi-lbl">Accepted</div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpi-shell"><div class="kpi-card"><div class="kpi-val kpi-val-accent">{prog.get("accepted", 0)}</div><div class="kpi-lbl">Accepted Skeletons</div></div></div>', unsafe_allow_html=True)
 with k3:
-    st.markdown(f'<div class="kpi-card"><div class="kpi-val">{prog.get("rejected", 0)}</div><div class="kpi-lbl">Rejected</div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpi-shell"><div class="kpi-card"><div class="kpi-val">{prog.get("rejected", 0)}</div><div class="kpi-lbl">Rejected Skeletons</div></div></div>', unsafe_allow_html=True)
 with k4:
-    st.markdown(f'<div class="kpi-card"><div class="kpi-val">{prog.get("retried", 0)}</div><div class="kpi-lbl">Retried</div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpi-shell"><div class="kpi-card"><div class="kpi-val">{prog.get("retried", 0)}</div><div class="kpi-lbl">Retried Skeletons</div></div></div>', unsafe_allow_html=True)
 with k5:
     cov = prog.get("coverage_pct", 0.0)
-    st.markdown(f'<div class="kpi-card"><div class="kpi-val kpi-val-accent">{cov:.1f}%</div><div class="kpi-lbl">Grammar Coverage</div></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="kpi-shell"><div class="kpi-card"><div class="kpi-val kpi-val-accent">{cov:.1f}%</div><div class="kpi-lbl">Grammar Coverage</div></div></div>', unsafe_allow_html=True)
 
 st.write("")
 
-# ── Tabs ─────────────────────────────────────────────────────────────────────
-tabs = st.tabs([
+# ── Stateful Navigation (persists active view across widget clicks) ───────────
+TAB_NAMES = [
     "Coverage",
     "Pipeline",
     "Samples",
     "Diversity",
-    "Rejections",
-    "Eval (A vs B)",
     "Export",
     "Grammar & Spec",
-])
+]
+active_tab = st.radio(
+    "Navigation",
+    TAB_NAMES,
+    horizontal=True,
+    key="active_tab",
+    label_visibility="collapsed",
+)
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # TAB 1 — Coverage HERO
 # ═══════════════════════════════════════════════════════════════════════════════
-with tabs[0]:
+if active_tab == "Coverage":
     if result and result.coverage_report:
         cov_pct = prog.get("coverage_pct", 0.0)
         report = result.coverage_report
@@ -594,71 +719,31 @@ with tabs[0]:
         counts = [v for _, v in items]
         covered_alts = sum(1 for v in counts if v > 0)
 
-        col_g, col_s = st.columns([1, 2])
-        with col_g:
-            fig_gauge = go.Figure(go.Indicator(
-                mode="gauge+number",
-                value=cov_pct,
-                title={"text": f"Alternatives Covered ({covered_alts}/{len(keys)})", "font": {"color": "#93c5fd", "size": 15}},
-                gauge={
-                    "axis": {"range": [0, 100], "tickcolor": "#93c5fd"},
-                    "bar": {"color": "#10b981" if cov_pct >= 80 else "#fbbf24"},
-                    "steps": [
-                        {"range": [0, 50], "color": "#161b28"},
-                        {"range": [50, 80], "color": "#1e293b"},
-                        {"range": [80, 100], "color": "#064e3b"},
-                    ],
-                    "threshold": {"line": {"color": "white", "width": 2}, "value": 100},
-                },
-                number={"suffix": "%", "font": {"color": "#e6edf3"}},
-            ))
-            fig_gauge.update_layout(paper_bgcolor="#0c0f16", font_color="#e6edf3", height=270, margin=dict(t=45, b=15, l=35, r=35))
-            st.plotly_chart(fig_gauge, width="stretch")
+        st.caption(f"Alternatives covered: **{covered_alts}/{len(keys)}** ({cov_pct:.1f}%) — Green = Hit, Red = Uncovered")
 
-        with col_s:
-            # Rule-level summary heatmap
-            rule_totals: dict[str, int] = {}
-            for k, v in items:
-                rname = k.split(":")[0]
-                rule_totals[rname] = rule_totals.get(rname, 0) + v
-            r_names = list(rule_totals.keys())
-            r_vals = [rule_totals[r] for r in r_names]
-            fig_rule = go.Figure(go.Bar(
-                x=r_names,
-                y=r_vals,
-                marker_color=["#10b981" if v > 0 else "#f87171" for v in r_vals],
-                hovertemplate="Rule %{x}: %{y} hits<extra></extra>",
-            ))
-            fig_rule.update_layout(
-                title="Hits by Grammar Rule",
-                paper_bgcolor="#0c0f16",
-                plot_bgcolor="#131722",
-                font_color="#e6edf3",
-                height=270,
-                margin=dict(t=40, b=60, l=40, r=10),
-                xaxis={"tickangle": -40},
-            )
-            st.plotly_chart(fig_rule, width="stretch")
-
-        # Full per-alternative bar chart
-        colors = ["#10b981" if v > 0 else "#f87171" for v in counts]
-        fig_hm = go.Figure(go.Bar(
-            x=keys,
-            y=counts,
-            marker_color=colors,
-            hovertemplate="%{x}: %{y} hits<extra></extra>",
+        rule_totals: dict[str, int] = {}
+        for k, v in items:
+            rname = k.split(":")[0]
+            rule_totals[rname] = rule_totals.get(rname, 0) + v
+        r_names = list(rule_totals.keys())
+        r_vals = [rule_totals[r] for r in r_names]
+        fig_rule = go.Figure(go.Bar(
+            x=r_names,
+            y=r_vals,
+            marker_color=["#10b981" if v > 0 else "#f87171" for v in r_vals],
+            hovertemplate="Rule %{x}: %{y} hits<extra></extra>",
         ))
-        fig_hm.update_layout(
-            title="Per-Alternative Coverage Heatmap (Green = Hit, Red = Uncovered)",
-            xaxis_title="Alternative (rule:index)",
-            yaxis_title="Hits",
+        fig_rule.update_layout(
+            title="Hits by Grammar Rule",
             paper_bgcolor="#0c0f16",
             plot_bgcolor="#131722",
             font_color="#e6edf3",
-            height=340,
-            xaxis={"tickangle": -45},
+            height=360,
+            margin=dict(t=45, b=70, l=40, r=10),
+            xaxis={"tickangle": -40},
+            yaxis_title="Hits",
         )
-        st.plotly_chart(fig_hm, width="stretch")
+        st.plotly_chart(fig_rule, width="stretch")
 
         uncovered = [k for k, v in items if v == 0]
         if uncovered:
@@ -670,8 +755,8 @@ with tabs[0]:
 # ═══════════════════════════════════════════════════════════════════════════════
 # TAB 2 — Pipeline Progress
 # ═══════════════════════════════════════════════════════════════════════════════
-with tabs[1]:
-    stages_all = ["ingest", "sample", "enrich", "verify", "export", "eval", "done"]
+elif active_tab == "Pipeline":
+    stages_all = ["ingest", "sample", "generate", "export", "eval", "done"]
     current_stage = prog.get("stage", "idle")
     stage_idx = stages_all.index(current_stage) if current_stage in stages_all else -1
 
@@ -698,11 +783,16 @@ with tabs[1]:
 # ═══════════════════════════════════════════════════════════════════════════════
 # TAB 3 — Sample Browser (Accepted + Rejected)
 # ═══════════════════════════════════════════════════════════════════════════════
-with tabs[2]:
+elif active_tab == "Samples":
     if result and result.export_result:
-        view_mode = st.radio("Show", ["✅ Accepted Samples", "❌ Rejected Samples"], horizontal=True)
+        view_mode = st.radio(
+            "Show",
+            ["Accepted Samples", "Rejected Samples"],
+            horizontal=True,
+            key="samples_view_mode",
+        )
 
-        if view_mode == "✅ Accepted Samples":
+        if view_mode == "Accepted Samples":
             jsonl_path = Path(result.export_result.get("alpaca_jsonl", ""))
             samples_data = []
             if jsonl_path.exists():
@@ -715,9 +805,9 @@ with tabs[2]:
                 styles = sorted({s.get("metadata", {}).get("instruction_style", "terse") for s in samples_data})
                 f_col1, f_col2 = st.columns([1, 2])
                 with f_col1:
-                    style_filter = st.selectbox("Filter by instruction style", ["All"] + styles)
+                    style_filter = st.selectbox("Filter by instruction style", ["All"] + styles, key="samples_style_filter")
                 with f_col2:
-                    search_q = st.text_input("Search instruction or program", placeholder="e.g. retry, SELECT, schedule...")
+                    search_q = st.text_input("Search instruction or program", placeholder="e.g. retry, SELECT, schedule...", key="samples_search_q")
                 if style_filter != "All":
                     samples_data = [s for s in samples_data if s.get("metadata", {}).get("instruction_style") == style_filter]
                 if search_q.strip():
@@ -727,34 +817,60 @@ with tabs[2]:
                         if q_low in s.get("instruction", "").lower() or q_low in s.get("output", "").lower()
                     ]
 
-                page_size = 8
-                total = len(samples_data)
-                page = st.number_input("Page", min_value=1, max_value=max(1, (total - 1) // page_size + 1), value=1)
-                start = (page - 1) * page_size
-                end = min(start + page_size, total)
-                st.caption(f"Showing {start+1}–{end} of {total} verified samples")
+                # Group pairs by unique skeleton/program so each card shows 1 skeleton + all its pairs
+                grouped: dict[str, list[dict]] = {}
+                for s in samples_data:
+                    prog_text = s.get("output", "")
+                    grouped.setdefault(prog_text, []).append(s)
+                skeleton_groups = list(grouped.items())
 
-                for i, s in enumerate(samples_data[start:end]):
-                    meta = s.get("metadata", {})
-                    checks = meta.get("checks", {})
+                page_size = 5
+                total_skels = len(skeleton_groups)
+                total_pairs = len(samples_data)
+                page = st.number_input("Page", min_value=1, max_value=max(1, (total_skels - 1) // page_size + 1), value=1, key="samples_page")
+                start = (page - 1) * page_size
+                end = min(start + page_size, total_skels)
+                st.caption(f"Showing skeletons {start+1}–{end} of {total_skels} ({total_pairs} total instruction pairs)")
+
+                for i, (prog_text, pairs) in enumerate(skeleton_groups[start:end]):
+                    first_meta = pairs[0].get("metadata", {})
+                    checks = first_meta.get("checks", {})
                     badges = " ".join(
-                        f'<span class="badge-pass">✅ {k}</span>' if v else f'<span class="badge-fail">❌ {k}</span>'
+                        f'<span class="badge-pass">{k}</span>' if v else f'<span class="badge-fail">{k}</span>'
                         for k, v in checks.items()
                     )
-                    sim_badge = '<span class="sim-badge">SIMULATED</span> ' if meta.get("is_simulated") else ""
-                    with st.expander(f"#{start+i+1} [{meta.get('instruction_style','')}] — {s.get('instruction','')[:70]}"):
+                    sim_badge = '<span class="sim-badge">SIMULATED</span> ' if first_meta.get("is_simulated") else ""
+                    preview = pairs[0].get("instruction", "")[:55]
+                    with st.expander(
+                        f"Skeleton #{start+i+1} ({len(pairs)} pairs) — {preview}",
+                        expanded=(i == 0),
+                    ):
                         st.markdown(f"{sim_badge}{badges}", unsafe_allow_html=True)
-                        c_in, c_out = st.columns(2)
-                        with c_in:
-                            st.markdown("**Instruction**")
-                            st.write(s.get("instruction", ""))
-                        with c_out:
-                            st.markdown("**Verified Program**")
-                            st.code(s.get("output", ""), language="text")
-                        st.caption(f"depth={meta.get('ast_depth')} | tokens={meta.get('token_length')} | retries={meta.get('retries')}")
+                        c_prog, c_pairs = st.columns([1, 1])
+                        with c_prog:
+                            st.markdown("**Verified Program (Skeleton)**")
+                            st.code(prog_text, language="text")
+                            st.caption(
+                                f"depth={first_meta.get('ast_depth')} | "
+                                f"tokens={first_meta.get('token_length')} | "
+                                f"retries={first_meta.get('retries')}"
+                            )
+                        with c_pairs:
+                            st.markdown(f"**Instruction Pairs ({len(pairs)})**")
+                            for p_item in pairs:
+                                p_style = p_item.get("metadata", {}).get("instruction_style", "")
+                                st.markdown(f"**`[{p_style}]`** {p_item.get('instruction', '')}")
             else:
                 st.warning("No accepted samples in this run.")
         else:
+            reasons = prog.get("reasons", {})
+            if reasons:
+                summary_badges = " ".join(
+                    f'<span class="badge-fail">{cause}: {cnt}</span>'
+                    for cause, cnt in reasons.items()
+                )
+                st.markdown(f"**Rejection summary:** {summary_badges}", unsafe_allow_html=True)
+                st.write("")
             rej_path = Path(result.export_result.get("rejected_jsonl", ""))
             rej_data = []
             if rej_path.exists():
@@ -777,7 +893,7 @@ with tabs[2]:
 # ═══════════════════════════════════════════════════════════════════════════════
 # TAB 4 — Diversity Panel
 # ═══════════════════════════════════════════════════════════════════════════════
-with tabs[3]:
+elif active_tab == "Diversity":
     if result and result.export_result:
         report_path = Path(result.export_result.get("report", ""))
         jsonl_path = Path(result.export_result.get("alpaca_jsonl", ""))
@@ -791,101 +907,68 @@ with tabs[3]:
                         depths.append(m.get("ast_depth", 0))
                         lengths.append(m.get("token_length", 0))
 
-            d1, d2, d3, d4 = st.columns(4)
+            d1, d2, d3, d4, d5 = st.columns(5)
             d1.metric("Unique Programs", report.get("unique_programs", 0))
             d2.metric("Unique Bigram Ratio", f"{report.get('unique_bigram_ratio', 0):.3f}")
             d3.metric("Avg AST Depth", report.get("ast_depth_avg", 0))
             d4.metric("Avg Token Length", report.get("token_len_avg", 0))
+            d5.metric("Seed Idiom Alignment", f"{report.get('seed_idiom_alignment_pct', 100.0):.1f}%")
 
-            col1, col2 = st.columns(2)
-            with col1:
-                fig_d = px.histogram(x=depths, nbins=15, title="AST Depth Distribution", color_discrete_sequence=["#10b981"], labels={"x": "AST Depth", "y": "Count"})
-                fig_d.update_layout(paper_bgcolor="#0c0f16", plot_bgcolor="#131722", font_color="#e6edf3")
-                st.plotly_chart(fig_d, width="stretch")
-            with col2:
-                fig_l = px.histogram(x=lengths, nbins=15, title="Program Token Length Distribution", color_discrete_sequence=["#60a5fa"], labels={"x": "Tokens", "y": "Count"})
-                fig_l.update_layout(paper_bgcolor="#0c0f16", plot_bgcolor="#131722", font_color="#e6edf3")
-                st.plotly_chart(fig_l, width="stretch")
+            q = report.get("quality", {}) or {}
+            if q:
+                q1, q2, q3, q4, q5 = st.columns(5)
+                q1.metric("Instruction Precision", f"{q.get('instruction_precision_pct', 0):.1f}%",
+                          help="Share of names/values an instruction mentions that exist in its paired response.")
+                q2.metric("Generate Recall", f"{q.get('generate_instruction_recall_pct', 0):.1f}%",
+                          help="Share of a program's identifiers/literals its generate-instruction specifies.")
+                q3.metric("Construct Coverage (>=k)", f"{report.get('coverage_sufficient_pct', 0):.1f}%",
+                          help=f"Grammar constructs with at least {report.get('coverage_min_hits', 1)} accepted examples.")
+                q4.metric("Mean Pairwise Jaccard", f"{q.get('mean_pairwise_jaccard', 0):.3f}",
+                          help="Token overlap between random program pairs (lower = more diverse).")
+                q5.metric("Seed Vocabulary Share", f"{q.get('seed_vocab_share_pct', 0):.1f}%",
+                          help="Identifiers/literals drawn from or recombined from the seed programs.")
+                tasks = report.get("task_type_counts", {})
+                if tasks:
+                    fig_t = px.bar(x=list(tasks.keys()), y=list(tasks.values()), title="Task Mix",
+                                   color_discrete_sequence=["#ef4444"], labels={"x": "Task", "y": "Pairs"})
+                    fig_t.update_layout(paper_bgcolor="#0c0f16", plot_bgcolor="#131722", font_color="#e6edf3", height=300)
+                    st.plotly_chart(fig_t, width="stretch")
 
-            style_counts = report.get("instruction_style_counts", {})
-            if style_counts:
-                fig_pie = px.pie(names=list(style_counts.keys()), values=list(style_counts.values()), title="Instruction Style Mix")
-                fig_pie.update_layout(paper_bgcolor="#0c0f16", font_color="#e6edf3")
-                st.plotly_chart(fig_pie, width="stretch")
+            fig_d = px.histogram(x=depths, nbins=15, title="AST Depth Distribution", color_discrete_sequence=["#10b981"], labels={"x": "AST Depth", "y": "Count"})
+            fig_d.update_layout(paper_bgcolor="#0c0f16", plot_bgcolor="#131722", font_color="#e6edf3", height=340)
+            st.plotly_chart(fig_d, width="stretch")
         else:
             st.info("No diversity stats available for this run.")
     else:
         st.info("Generate a dataset to view diversity metrics.")
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# TAB 5 — Rejection Breakdown
+# TAB 5 — Eval A vs B
 # ═══════════════════════════════════════════════════════════════════════════════
-with tabs[4]:
-    reasons = prog.get("reasons", {})
-    if reasons:
-        fig_rej = go.Figure(go.Bar(
-            x=list(reasons.keys()),
-            y=list(reasons.values()),
-            marker_color="#f87171",
-            text=list(reasons.values()),
-            textposition="outside",
-        ))
-        fig_rej.update_layout(
-            title="Rejection Breakdown by Cause",
-            xaxis_title="Cause",
-            yaxis_title="Count",
-            paper_bgcolor="#0c0f16",
-            plot_bgcolor="#131722",
-            font_color="#e6edf3",
-            height=380,
-        )
-        st.plotly_chart(fig_rej, width="stretch")
-    else:
-        st.info("No rejections recorded yet.")
-
 # ═══════════════════════════════════════════════════════════════════════════════
-# TAB 6 — Eval A vs B
+# TAB 5 — Export
 # ═══════════════════════════════════════════════════════════════════════════════
-with tabs[5]:
-    if result and result.eval_result and "error" not in result.eval_result:
-        er = result.eval_result
-        is_sim = er.get("is_simulated", False)
-        if is_sim:
-            st.markdown('<span class="sim-badge">⚠ SIMULATED (MockClient) — Run with Ollama or OpenAI for real LLM headline metrics</span>', unsafe_allow_html=True)
-            st.write("")
-
-        delta_syn = er.get("prompt_b_syntax_pct", 0) - er.get("prompt_a_syntax_pct", 0)
-        delta_sem = er.get("prompt_b_semantic_pct", 0) - er.get("prompt_a_semantic_pct", 0)
-
-        e1, e2, e3 = st.columns(3)
-        e1.metric("Prompt A (Plain) Syntax", f"{er.get('prompt_a_syntax_pct', 0):.1f}%")
-        e2.metric("Prompt B (Few-Shot) Syntax", f"{er.get('prompt_b_syntax_pct', 0):.1f}%", delta=f"+{delta_syn:.1f}%")
-        e3.metric("Prompt B Semantic", f"{er.get('prompt_b_semantic_pct', 0):.1f}%", delta=f"+{delta_sem:.1f}%")
-
-        fig_eval = go.Figure()
-        cats = ["Syntax Valid %", "Semantic Valid %"]
-        fig_eval.add_trace(go.Bar(name="Prompt A (Grammar Desc Only)", x=cats, y=[er.get("prompt_a_syntax_pct", 0), er.get("prompt_a_semantic_pct", 0)], marker_color="#f87171"))
-        fig_eval.add_trace(go.Bar(name="Prompt B (Few-Shot Verified)", x=cats, y=[er.get("prompt_b_syntax_pct", 0), er.get("prompt_b_semantic_pct", 0)], marker_color="#10b981"))
-        fig_eval.update_layout(
-            title="Held-Out Val Evaluation: Prompt A vs Prompt B" + (" [SIMULATED]" if is_sim else ""),
-            barmode="group",
-            yaxis={"title": "% Valid", "range": [0, 110]},
-            paper_bgcolor="#0c0f16",
-            plot_bgcolor="#131722",
-            font_color="#e6edf3",
-            height=380,
-        )
-        st.plotly_chart(fig_eval, width="stretch")
-        st.caption(f"Evaluated on {er.get('n_eval', 0)} held-out val instructions; few-shot examples retrieved from train split only.")
-    else:
-        st.info("Eval results will appear here once a run completes.")
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# TAB 7 — Export
-# ═══════════════════════════════════════════════════════════════════════════════
-with tabs[6]:
+elif active_tab == "Export":
     if result and result.export_result:
         er = result.export_result
+        st.caption("Download your verified dataset in standard fine-tuning formats (90% train / 10% validation split).")
+
+        # Bundle all available export files into a single ZIP for 1-click download
+        zip_buf = io.BytesIO()
+        with zipfile.ZipFile(zip_buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for key in ("chat_jsonl", "alpaca_jsonl", "train", "val", "report", "rejected_jsonl"):
+                p = Path(er.get(key, "")) if er.get(key) else None
+                if p and p.exists():
+                    zf.write(p, arcname=p.name)
+        st.download_button(
+            label="Download All Files (ZIP)",
+            data=zip_buf.getvalue(),
+            file_name=f"grammaforge_{result.run_id}.zip",
+            mime="application/zip",
+            type="primary",
+            width="stretch",
+        )
+        st.write("")
 
         def _dl(label: str, path_str: str) -> None:
             p = Path(path_str) if path_str else None
@@ -894,19 +977,19 @@ with tabs[6]:
 
         c1, c2 = st.columns(2)
         with c1:
-            _dl("⬇️ Download Chat JSONL", er.get("chat_jsonl", ""))
-            _dl("⬇️ Download Alpaca JSONL", er.get("alpaca_jsonl", ""))
+            _dl("Download Chat JSONL", er.get("chat_jsonl", ""))
+            _dl("Download Alpaca JSONL", er.get("alpaca_jsonl", ""))
         with c2:
-            _dl("⬇️ Download Train Split (90%)", er.get("train", ""))
-            _dl("⬇️ Download Val Split (10%)", er.get("val", ""))
-        _dl("📋 Download Full Run Report (JSON)", er.get("report", ""))
+            _dl("Download Train Split (90%)", er.get("train", ""))
+            _dl("Download Val Split (10%)", er.get("val", ""))
+        _dl("Download Full Run Report (JSON)", er.get("report", ""))
     else:
         st.info("Download buttons will appear here after generation.")
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# TAB 8 — Grammar & Spec Inspector
+# TAB 7 — Grammar & Spec Inspector
 # ═══════════════════════════════════════════════════════════════════════════════
-with tabs[7]:
+elif active_tab == "Grammar & Spec":
     inspect_dir = result.config.dsl_path if result else Path(f"examples/{st.session_state.get('dsl_choice', 'workflow_dsl')}")
     g_path = inspect_dir / "grammar.lark"
     s_path = inspect_dir / "spec.yaml"

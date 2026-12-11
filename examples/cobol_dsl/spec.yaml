@@ -1,0 +1,108 @@
+name: cobol_dsl
+display_name: COBOL
+artifact: program
+description: >
+  COBOL business-processing language subset supporting IDENTIFICATION DIVISION,
+  DATA DIVISION (WORKING-STORAGE PIC 9/X items), and PROCEDURE DIVISION
+  (DISPLAY, MOVE, ADD, SUBTRACT, COMPUTE, IF/ELSE, PERFORM TIMES).
+
+semantic_rules:
+  - type: value_range
+    node: perform_stmt
+    field: INT
+    min: 1
+    max: 100
+
+  - type: value_range
+    node: pic_clause
+    field: INT
+    min: 1
+    max: 30
+
+  - type: required_child
+    parent_node: cobol_program
+    child_node: procedure_div
+
+  - type: unique_names
+    node: data_item
+    field: NAME
+
+  # Every data name used in the PROCEDURE DIVISION must be declared in
+  # WORKING-STORAGE first.
+  - type: declared_before_use
+    declare_node: data_item
+    use_node: move_stmt
+    field: NAME
+
+  - type: declared_before_use
+    declare_node: data_item
+    use_node: add_stmt
+    field: NAME
+
+  - type: declared_before_use
+    declare_node: data_item
+    use_node: subtract_stmt
+    field: NAME
+
+  - type: declared_before_use
+    declare_node: data_item
+    use_node: compute_stmt
+    field: NAME
+
+  - type: declared_before_use
+    declare_node: data_item
+    use_node: expr
+    field: NAME
+
+  - type: declared_before_use
+    declare_node: data_item
+    use_node: display_arg
+    field: NAME
+
+  # Type agreement between PICTURE and VALUE clauses
+  - type: forbid_pattern
+    node: data_item
+    regex: 'PIC 9.*VALUE "'
+    message: numeric PIC 9 item cannot take an alphanumeric VALUE
+
+  - type: forbid_pattern
+    node: data_item
+    regex: 'PIC X.*VALUE [0-9]'
+    message: alphanumeric PIC X item needs a quoted VALUE
+
+  - type: forbid_pattern
+    node: data_item
+    regex: 'PIC 9\( (19|[2-9][0-9]) \)'
+    message: numeric items are limited to 18 digits
+
+  - type: forbid_pattern
+    node: add_stmt
+    regex: '"'
+    message: ADD needs numeric operands
+
+  - type: forbid_pattern
+    node: subtract_stmt
+    regex: '"'
+    message: SUBTRACT needs numeric operands
+
+  - type: forbid_pattern
+    node: compute_stmt
+    regex: '"'
+    message: COMPUTE needs numeric operands
+
+describe:
+  cobol_program: "program with PROGRAM-ID `{body:identification_div}`[ that declares {each:data_item}][, and whose procedure {procedure_div}]"
+  data_item: "`{NAME}` (PIC `{text:pic_clause}`[, initial value {text:literal}])"
+  procedure_div: "{children}"
+  display_stmt: "displays {each:display_arg}"
+  display_arg: "`{text}`"
+  move_stmt: "moves `{text:expr}` into `{NAME}`"
+  add_stmt: "adds `{text:expr}` to `{NAME}`"
+  subtract_stmt: "subtracts `{text:expr}` from `{NAME}`"
+  compute_stmt: "computes `{body}`"
+  if_stmt: "checks whether `{text:condition}`: if so it {children<ELSE}[, otherwise it {children>ELSE}]"
+  perform_stmt: "repeats {INT} times: {children}"
+
+brief:
+  cobol_program: "program with PROGRAM-ID `{body:identification_div}`[ that works with the data items {names:data_item}]"
+

@@ -1,0 +1,31 @@
+start: sql_stmt
+
+sql_stmt: select_stmt
+        | insert_stmt
+        | update_stmt
+        | delete_stmt
+
+select_stmt: "SELECT" select_list "FROM" NAME join_clause? where_clause? group_clause? order_clause? limit_clause? ";"
+select_list: "*" | col_item ("," col_item)*
+col_item: NAME | agg_fn "(" (NAME | "*") ")" ("AS" NAME)?
+agg_fn: "COUNT" | "SUM" | "AVG" | "MIN" | "MAX"
+
+join_clause: ("INNER" | "LEFT") "JOIN" NAME "ON" NAME "=" NAME
+where_clause: "WHERE" condition ("AND" condition | "OR" condition)*
+condition: NAME comp_op value
+comp_op: "=" | "!=" | ">" | "<" | ">=" | "<="
+group_clause: "GROUP" "BY" NAME ("," NAME)*
+order_clause: "ORDER" "BY" NAME ("ASC" | "DESC")?
+limit_clause: "LIMIT" INT
+
+insert_stmt: "INSERT" "INTO" NAME "(" NAME ("," NAME)* ")" "VALUES" "(" value ("," value)* ")" ";"
+update_stmt: "UPDATE" NAME "SET" NAME "=" value where_clause? ";"
+delete_stmt: "DELETE" "FROM" NAME where_clause? ";"
+
+value: INT | STRING | NAME
+NAME: /[A-Za-z_][A-Za-z0-9_.]*/
+INT: /[0-9]+/
+STRING: /'[^']*'/
+
+%import common.WS
+%ignore WS

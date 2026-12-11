@@ -1,0 +1,34 @@
+name: sql_dsl
+display_name: SQL
+artifact: statement
+description: >
+  Enterprise SQL query & DML subset supporting SELECT (JOIN, WHERE, GROUP BY,
+  ORDER BY, LIMIT, aggregations), INSERT, UPDATE, and DELETE statements.
+
+semantic_rules:
+  - type: value_range
+    node: limit_clause
+    field: INT
+    min: 1
+    max: 1000
+
+  - type: required_child
+    parent_node: select_stmt
+    child_node: select_list
+
+  - type: forbid_pattern
+    node: col_item
+    regex: '^(SUM|AVG|MIN|MAX) \( \*'
+    message: only COUNT may aggregate over *
+
+describe:
+  select_stmt: "query that selects `{body:select_list}` from the table `{NAME}`[, {join_clause}][, keeping only rows where `{body:where_clause}`][, grouped by `{body:group_clause}`][, sorted by `{body:order_clause}`][, returning at most {body:limit_clause} rows]"
+  join_clause: "{kw} joined with `{NAME}` on `{NAME#2} = {NAME#3}`"
+  insert_stmt: "statement that inserts into the table `{NAME}` the columns `{rest:NAME}` with the values {each:value}"
+  value: "`{text}`"
+  update_stmt: "statement that updates the table `{NAME}`, setting `{NAME#2}` to {value}[ for rows where `{body:where_clause}`]"
+  delete_stmt: "statement that deletes rows from the table `{NAME}`[ where `{body:where_clause}`]"
+
+brief:
+  select_stmt: "query that selects `{body:select_list}` from the table `{NAME}`"
+

@@ -23,3 +23,29 @@ semantic_rules:
   - type: required_child
     parent_node: workflow
     child_node: step_block
+
+display_name: WorkflowDSL
+artifact: workflow
+
+describe:
+  workflow: "workflow named `{NAME}`[ that {children}]"
+  var_decl: "declares the variable `{NAME}` = `{text:expr}`"
+  trigger_block: "is triggered by {trigger_event}[ and then runs the steps {each:step_ref}]"
+  schedule_trigger: "the schedule {ESCAPED_STRING}"
+  webhook_trigger: "the webhook {ESCAPED_STRING}"
+  message_trigger: "messages on {ESCAPED_STRING}"
+  step_ref: "`{NAME}`"
+  step_block: "defines the step `{NAME}`[, which {children}]"
+  action_stmt: "calls the action `{NAME}`[ with `{text:arg_list}`]"
+  call_stmt: "calls `{NAME}.{NAME#2}`[ with `{text:arg_list}`]"
+  log_stmt: "logs {ESCAPED_STRING}"
+  var_assign: "sets `{NAME}` to `{text:expr}`"
+  retry_stmt: "retries up to {INT} times[: {children}]"
+  condition_stmt: "checks whether `{text:condition}`[ and if so {children}]"
+  else_clause: "otherwise[ {children}]"
+  notify_block: "sends a notification via {lower:notify_channel}[ ({each:notify_body})]"
+  notify_body: "`{kw}`[ {ESCAPED_STRING}]"
+
+brief:
+  workflow: "workflow named `{NAME}`[ with the steps {names:step_block}]"
+
