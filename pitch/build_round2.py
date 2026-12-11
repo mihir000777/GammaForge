@@ -130,9 +130,9 @@ def s1_overview(s):
     text(s, 1.3, 8.9, 10.1, 0.8, [[("Mihir Govind ", 21, True, WHITE), ("(Lead)", 17, False, MUTED),
                                     ("   ·   Jayanth M   ·   Nandi R   ·   Taaruni", 21, True, WHITE)]])
     # right: real product view + headline numbers
-    box(s, 12.35, 1.95, 6.85, 5.2, fill=RGBColor(0x0B, 0x0A, 0x0D))
-    picture(s, "r2_graph.png", 13.42, 2.1, 4.7).line.fill.background()
-    text(s, 12.5, 6.72, 6.5, 0.32, [[("LIVE COBOL GRAMMAR GRAPH FROM OUR WORKING APP", 12, True, LABEL)]])
+    picture(s, "r2_city.png", 12.5, 1.8, 6.3).line.fill.background()
+    text(s, 12.35, 6.85, 6.85, 0.6, [[("COBOL COVERAGE SKYLINE FROM OUR WORKING APP", 12, True, LABEL)],
+                                     [("one tower per grammar construct, height = verified examples", 12, False, MUTED)]], space=2)
     stats = [("1,994", "verified training pairs"), ("401 / 401", "programs pass re-validation"),
              ("4", "languages, zero code changes"), ("0", "lines of proprietary code used")]
     for i, (num, lab) in enumerate(stats):
