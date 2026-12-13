@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="GrammaForge: teach a model a language the internet has never seen">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d0d10"/>
+      <stop offset="1" stop-color="#08080a"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#e5484d" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#e5484d" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity=".035"/>
+    </pattern>
+    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <style>
+    .t  { font-family: "Segoe UI Variable Display", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+    .m  { font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .node { fill: #e5484d; transform-box: fill-box; transform-origin: center; animation: pulse 3.2s ease-in-out infinite; }
+    .edge { stroke: #e5484d; stroke-opacity: .35; stroke-width: 1.4; stroke-dasharray: 220; stroke-dashoffset: 220; animation: draw 1.6s ease-out forwards; }
+    .halo { transform-box: fill-box; transform-origin: center; animation: breathe 6s ease-in-out infinite; }
+    .line { opacity: 0; animation: cycle 9s infinite; }
+    .l2 { animation-delay: 3s; } .l3 { animation-delay: 6s; }
+    .caret { animation: blink 1s steps(1) infinite; }
+    @keyframes pulse   { 0%,100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
+    @keyframes draw    { to { stroke-dashoffset: 0; } }
+    @keyframes breathe { 0%,100% { opacity: .7; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.06); } }
+    @keyframes cycle   { 0% { opacity: 0; transform: translateY(6px); } 4%,30% { opacity: 1; transform: none; } 34%,100% { opacity: 0; } }
+    @keyframes blink   { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .node, .halo, .line, .caret { animation: none; } .edge { animation: none; stroke-dashoffset: 0; } .l1 { opacity: 1; } }
+  </style>
+
+  <rect width="1200" height="340" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="340" rx="18" fill="url(#grid)"/>
+  <rect x=".5" y=".5" width="1199" height="339" rx="18" fill="none" stroke="#26262d"/>
+
+  <!-- left: title -->
+  <g class="t">
+    <rect x="56" y="58" width="34" height="34" rx="9" fill="#e5484d"/>
+    <text x="73" y="82" text-anchor="middle" font-size="21" font-weight="700" fill="#160405">G</text>
+    <text x="102" y="83" font-size="20" font-weight="600" fill="#f1f1f3">GrammaForge</text>
+    <text x="56" y="152" font-size="44" font-weight="700" fill="#f1f1f3" letter-spacing="-1">Teach a model a language</text>
+    <text x="56" y="204" font-size="44" font-weight="700" fill="#f1f1f3" letter-spacing="-1">the internet has <tspan fill="#e5484d">never seen.</tspan></text>
+    <text x="56" y="244" font-size="17" fill="#9e9eaa">Grammar + semantic spec + a few seeds  →  verified fine-tuning data.</text>
+  </g>
+
+  <!-- left bottom: verifier log, cycling -->
+  <g class="m" font-size="14">
+    <text x="56" y="296" fill="#7e7e8a">$</text>
+    <g class="line l1"><text x="74" y="296" fill="#9e9eaa">candidate  parse <tspan fill="#4cc38a">✓</tspan>  semantic <tspan fill="#4cc38a">✓</tspan>  round-trip <tspan fill="#4cc38a">✓</tspan>  <tspan fill="#4cc38a">→ shipped</tspan></text></g>
+    <g class="line l2"><text x="74" y="296" fill="#9e9eaa">candidate  parse <tspan fill="#4cc38a">✓</tspan>  semantic <tspan fill="#e5484d">✗ PIC/VALUE type mismatch</tspan>  <tspan fill="#e5484d">→ rejected</tspan></text></g>
+    <g class="line l3"><text x="74" y="296" fill="#9e9eaa">coverage   construct below min_hits  <tspan fill="#f2a37f">→ sample it again</tspan></text></g>
+  </g>
+
+  <!-- right: glowing grammar graph -->
+  <circle class="halo" cx="985" cy="170" r="190" fill="url(#halo)"/>
+  <g>
+    <line class="edge" x1="985" y1="170" x2="900" y2="95"  style="animation-delay:.1s"/>
+    <line class="edge" x1="985" y1="170" x2="1080" y2="92" style="animation-delay:.2s"/>
+    <line class="edge" x1="985" y1="170" x2="1110" y2="205" style="animation-delay:.3s"/>
+    <line class="edge" x1="985" y1="170" x2="905" y2="245" style="animation-delay:.4s"/>
+    <line class="edge" x1="985" y1="170" x2="1010" y2="270" style="animation-delay:.5s"/>
+    <line class="edge" x1="900" y1="95"  x2="835" y2="150" style="animation-delay:.6s"/>
+    <line class="edge" x1="900" y1="95"  x2="960" y2="52"  style="animation-delay:.7s"/>
+    <line class="edge" x1="1080" y1="92" x2="1150" y2="130" style="animation-delay:.8s"/>
+    <line class="edge" x1="1110" y1="205" x2="1160" y2="262" style="animation-delay:.9s"/>
+    <line class="edge" x1="905" y1="245" x2="830" y2="268" style="animation-delay:1s"/>
+    <line class="edge" x1="1010" y1="270" x2="1075" y2="300" style="animation-delay:1.1s"/>
+  </g>
+  <g filter="url(#glow)">
+    <circle class="node" cx="985" cy="170" r="13"/>
+    <circle class="node" cx="900" cy="95"  r="9"  style="animation-delay:.4s"/>
+    <circle class="node" cx="1080" cy="92" r="10" style="animation-delay:.9s"/>
+    <circle class="node" cx="1110" cy="205" r="9" style="animation-delay:1.3s"/>
+    <circle class="node" cx="905" cy="245" r="10" style="animation-delay:1.8s"/>
+    <circle class="node" cx="1010" cy="270" r="7" style="animation-delay:2.2s"/>
+    <circle class="node" cx="835" cy="150" r="6"  style="animation-delay:.6s"/>
+    <circle class="node" cx="960" cy="52"  r="6"  style="animation-delay:1.1s"/>
+    <circle class="node" cx="1150" cy="130" r="7" style="animation-delay:1.6s"/>
+    <circle class="node" cx="1160" cy="262" r="5" style="animation-delay:2.4s"/>
+    <circle class="node" cx="830" cy="268" r="6"  style="animation-delay:2.8s"/>
+    <circle class="node" cx="1075" cy="300" r="5" style="animation-delay:.2s"/>
+  </g>
+  <g class="m" font-size="12" fill="#9e9eaa">
+    <text x="1003" y="160">cobol_program</text>
+    <text x="842" y="84">data_div</text>
+    <text x="1062" y="70">procedure_div</text>
+    <text x="1030" y="232">perform_stmt</text>
+    <text x="842" y="240">data_item</text>
+  </g>
+</svg>

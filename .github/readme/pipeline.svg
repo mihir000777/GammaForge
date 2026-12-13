@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="GrammaForge pipeline: ingest, learn from seeds, sample, verify, expand, export. Rejected candidates drop out at verify; under-covered constructs loop back to sampling.">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#f2a37f"/>
+    </marker>
+    <filter id="glow" x="-200%" y="-200%" width="500%" height="500%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <style>
+    .t { font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+    .m { font-family: "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .box  { fill: #121216; stroke: #34343c; }
+    .vbox { fill: #1a1013; stroke: #e5484d; stroke-opacity: .7; animation: vglow 2s ease-in-out infinite; }
+    .h { fill: #f1f1f3; font-size: 17px; font-weight: 600; }
+    .s { fill: #9e9eaa; font-size: 12.5px; }
+    .n { fill: #e5484d; font-size: 11px; letter-spacing: 1px; }
+    .track { stroke: #26262d; stroke-width: 2; }
+    .loop { fill: none; stroke: #f2a37f; stroke-width: 1.6; stroke-dasharray: 6 6; animation: dash 1.2s linear infinite; }
+    .llm  { fill: none; stroke: #93b4ff; stroke-opacity: .7; stroke-width: 1.3; stroke-dasharray: 4 5; animation: dash 1.6s linear infinite; }
+    .ok  { fill: #f1f1f3; animation: okrun 6s linear infinite; }
+    .bad { fill: #f1f1f3; animation: badrun 6s linear infinite; }
+    .x   { opacity: 0; animation: xflash 6s linear infinite; }
+    @keyframes okrun {
+      0%   { transform: translate(0, 0); opacity: 0; }
+      4%   { opacity: 1; }
+      55%  { fill: #f1f1f3; }
+      58%  { fill: #4cc38a; }
+      96%  { opacity: 1; }
+      100% { transform: translate(1060px, 0); fill: #4cc38a; opacity: 0; }
+    }
+    @keyframes badrun {
+      0%   { transform: translate(0, 0); opacity: 0; }
+      4%   { opacity: 1; }
+      52%  { transform: translate(598px, 0); fill: #f1f1f3; }
+      58%  { transform: translate(612px, 0); fill: #e5484d; opacity: 1; }
+      80%  { transform: translate(612px, 62px); fill: #e5484d; opacity: 0; }
+      100% { transform: translate(612px, 62px); opacity: 0; }
+    }
+    @keyframes xflash { 0%,55% { opacity: 0; } 58%,74% { opacity: 1; } 80%,100% { opacity: 0; } }
+    @keyframes dash   { to { stroke-dashoffset: -24; } }
+    @keyframes vglow  { 0%,100% { stroke-opacity: .45; } 50% { stroke-opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .ok, .bad, .x, .loop, .llm, .vbox { animation: none; } .bad { opacity: 0; } }
+  </style>
+
+  <rect width="1200" height="340" rx="18" fill="#0d0d10"/>
+  <rect x=".5" y=".5" width="1199" height="339" rx="18" fill="none" stroke="#26262d"/>
+
+  <!-- optional LLM step between Sample and Verify -->
+  <g class="t">
+    <rect x="452" y="22" width="296" height="30" rx="15" fill="#0f1320" stroke="#93b4ff" stroke-opacity=".55" stroke-dasharray="4 4"/>
+    <text x="600" y="42" text-anchor="middle" font-size="12.5" fill="#93b4ff">optional · local LLM rewrite / repair, re-verified</text>
+  </g>
+  <path class="llm" d="M505 108 C505 70 520 52 540 52"/>
+  <path class="llm" d="M660 52 C680 52 695 70 695 108"/>
+
+  <line class="track" x1="40" y1="232" x2="1160" y2="232"/>
+
+  <!-- stages -->
+  <g class="t">
+    <rect class="box" x="40"  y="108" width="170" height="94" rx="14"/>
+    <text class="n m" x="58" y="132">01</text><text class="h" x="58" y="156">Ingest</text>
+    <text class="s" x="58" y="177">parse + validate</text><text class="s" x="58" y="193">the seeds</text>
+
+    <rect class="box" x="230" y="108" width="170" height="94" rx="14"/>
+    <text class="n m" x="248" y="132">02</text><text class="h" x="248" y="156">Learn</text>
+    <text class="s" x="248" y="177">PCFG, names, layout</text><text class="s" x="248" y="193">from the seeds</text>
+
+    <rect class="box" x="420" y="108" width="170" height="94" rx="14"/>
+    <text class="n m" x="438" y="132">03</text><text class="h" x="438" y="156">Sample</text>
+    <text class="s" x="438" y="177">coverage-weighted</text><text class="s" x="438" y="193">derivations</text>
+
+    <rect class="vbox" x="610" y="108" width="170" height="94" rx="14"/>
+    <text class="n m" x="628" y="132">04</text><text class="h" x="628" y="156">Verify</text>
+    <text class="s" x="628" y="177">parser · spec</text><text class="s" x="628" y="193">round-trip · dedup</text>
+
+    <rect class="box" x="800" y="108" width="170" height="94" rx="14"/>
+    <text class="n m" x="818" y="132">05</text><text class="h" x="818" y="156">Expand</text>
+    <text class="s" x="818" y="177">generate · explain</text><text class="s" x="818" y="193">bugfix · complete</text>
+
+    <rect class="box" x="990" y="108" width="170" height="94" rx="14"/>
+    <text class="n m" x="1008" y="132">06</text><text class="h" x="1008" y="156">Export</text>
+    <text class="s" x="1008" y="177">chat + Alpaca JSONL</text><text class="s" x="1008" y="193">split + dataset card</text>
+  </g>
+
+  <!-- candidates flowing through: some ship (green), some are rejected at Verify (red) -->
+  <g filter="url(#glow)">
+    <circle class="ok"  cx="70" cy="232" r="5.5" style="animation-delay:0s"/>
+    <circle class="bad" cx="70" cy="232" r="5.5" style="animation-delay:1s"/>
+    <circle class="ok"  cx="70" cy="232" r="5.5" style="animation-delay:2s"/>
+    <circle class="ok"  cx="70" cy="232" r="5.5" style="animation-delay:3s"/>
+    <circle class="bad" cx="70" cy="232" r="5.5" style="animation-delay:4s"/>
+    <circle class="ok"  cx="70" cy="232" r="5.5" style="animation-delay:5s"/>
+  </g>
+
+  <!-- rejected tray -->
+  <g class="m">
+    <text class="x" x="702" y="302" font-size="13" fill="#e5484d" style="animation-delay:1s">✗ rejected, error recorded</text>
+    <text class="x" x="702" y="302" font-size="13" fill="#e5484d" style="animation-delay:4s">✗ rejected, error recorded</text>
+  </g>
+
+  <!-- coverage loop: Verify back to Sample -->
+  <path class="loop" d="M660 240 C660 318 540 318 540 244" marker-end="url(#arr)"/>
+  <text class="t" x="520" y="300" font-size="13" fill="#f2a37f" text-anchor="end">construct below min_hits?</text>
+  <text class="t" x="520" y="318" font-size="13" fill="#f2a37f" text-anchor="end">sample it again</text>
+  <text class="t" x="1160" y="318" font-size="13" fill="#9e9eaa" text-anchor="end">coverage is counted on accepted programs only</text>
+</svg>
