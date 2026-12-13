@@ -111,8 +111,8 @@
       (s.bug_kind === "missing_token" || s.bug_kind === "keyword_typo" ? "parser" : "semantic validator") + " rejects it.</p>";
     el.innerHTML = note + '<div class="pair-cols"><div class="pair-col"><div class="label">Instruction, ' + esc(TASK_LABEL[s.task]).toLowerCase() + " / " + esc(s.style) + "</div>" + instrHtml(s.instruction) +
       '</div><div class="pair-col"><div class="label">' + (s.task === "explain" ? "Response, explanation" : "Response, verified program") + "</div>" + respHtml + "</div></div>" +
-      '<div class="pair-foot">' + checksHtml(s) + '<span class="spacer"></span><span class="count">' + (cur.idx + 1) + " / " + list.length +
-      '</span><button class="icon-btn" type="button" id="p-prev" aria-label="Previous sample">&#8592;</button><button class="icon-btn" type="button" id="p-next" aria-label="Next sample">&#8594;</button></div>';
+      '<div class="pair-foot"><div class="foot-checks">' + checksHtml(s) + '</div><div class="pager"><span class="count">' + (cur.idx + 1) + " / " + list.length +
+      '</span><button class="icon-btn" type="button" id="p-prev" aria-label="Previous sample">&#8592;</button><button class="icon-btn" type="button" id="p-next" aria-label="Next sample">&#8594;</button></div></div>';
     $("p-prev").onclick = () => { cur.idx--; renderPair(); };
     $("p-next").onclick = () => { cur.idx++; renderPair(); };
     $("seed-code").innerHTML = hl(l.seed_example);

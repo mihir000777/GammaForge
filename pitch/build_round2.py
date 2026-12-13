@@ -212,9 +212,9 @@ def s3_prototype(s):
     text(s, 1.15, 8.95, 6.3, 1.0, [[("RUN IT  ", 13, True, LABEL), ("python -m grammaforge.web", 15, True, WHITE, MONO)],
                                    [("opens the console at 127.0.0.1:8765, local only", 14, False, MUTED)]],
          anchor=MSO_ANCHOR.MIDDLE, space=3)
-    picture(s, "r2_run.png", 8.05, 2.95, 11.1)
-    text(s, 8.05, 9.25, 11.1, 0.8, [[("LIVE COBOL RUN  ", 14, True, LABEL),
-                                     ("194 candidates checked · 168 invalid rejected · 98.5% coverage · 5 s", 16, False, WHITE)]])
+    picture(s, "r2_run.png", 8.05, 3.54, 11.1)
+    text(s, 8.05, 8.67, 11.1, 0.8, [[("LIVE COBOL RUN  ", 14, True, LABEL),
+                                     ("200 requested · 1,256 checked · 1,063 rejected · 193 accepted · 100% coverage · 22 s", 16, False, WHITE)]])
     notes(s, "~45 s. Walk the four steps; the screenshot is a real COBOL run from today. Say we will show it live at the end.")
 
 

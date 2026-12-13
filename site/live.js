@@ -237,10 +237,10 @@
     const resp = s.task === "explain" ? '<div class="instr">' + esc(s.response) + "</div>" : '<pre class="code">' + hl(s.response) + "</pre>";
     el.innerHTML = '<div class="pair-cols"><div class="pair-col"><div class="label">Instruction (' + esc(s.task) + " / " + esc(s.style) + ")</div>" + instrHtml(s.instruction) +
       '</div><div class="pair-col"><div class="label">Response</div>' + resp + "</div></div>" +
-      '<div class="pair-foot">' + ["parse", "semantic", "roundtrip", "unique"].filter((k) => (s.checks || {})[k]).map((k) => '<span class="check">' + k + " ok</span>").join("") +
+      '<div class="pair-foot"><div class="foot-checks">' + ["parse", "semantic", "roundtrip", "unique"].filter((k) => (s.checks || {})[k]).map((k) => '<span class="check">' + k + " ok</span>").join("") +
       (s.precision != null ? '<span class="check">entity precision ' + fmt(s.precision * 100, 0) + "%</span>" : "") +
-      '<span class="spacer"></span><span class="count">' + (sIdx + 1) + " / " + samples.length +
-      '</span><button class="icon-btn" type="button" id="r-prev" aria-label="Previous sample">&#8592;</button><button class="icon-btn" type="button" id="r-next" aria-label="Next sample">&#8594;</button></div>';
+      '</div><div class="pager"><span class="count">' + (sIdx + 1) + " / " + samples.length +
+      '</span><button class="icon-btn" type="button" id="r-prev" aria-label="Previous sample">&#8592;</button><button class="icon-btn" type="button" id="r-next" aria-label="Next sample">&#8594;</button></div></div>';
     $("r-prev").onclick = () => { sIdx--; renderSample(); };
     $("r-next").onclick = () => { sIdx++; renderSample(); };
   }

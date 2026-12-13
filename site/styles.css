@@ -161,6 +161,8 @@ section { position: relative; }
 .pair-col .code { max-height: 420px; }
 .pair-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface-2); border-radius: 0 0 var(--r-card) var(--r-card); }
 .pair-foot .spacer { flex: 1; }
+.foot-checks { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 0; min-width: 0; }
+.pager { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
 .count { font: .78rem var(--mono); color: var(--muted); }
 .note { font-size: .86rem; color: var(--muted); padding: 14px 22px 0; }
 .check { font: .72rem var(--mono); padding: 4px 9px; border-radius: 999px; border: 1px solid rgb(76 195 138 / .3); background: rgb(76 195 138 / .08); color: var(--ok); }
