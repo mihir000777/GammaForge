@@ -41,3 +41,16 @@ PITCH.md
 .agents/
 # --- team phone / email for the deck builder (never public)
 pitch/team_contact.json
+
+# --- leftover screenshot copies and OS / editor / temp clutter
+pitch/assets/r2_run_20programs.png
+*.log
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.ipynb_checkpoints/
