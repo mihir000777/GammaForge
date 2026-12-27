@@ -1,6 +1,6 @@
 """
 pitch/build_round2.py - builds the CODERED'26 Round 2 deck from scratch on the
-official template's look (black slides, glowing triangles, BMSIT header).
+official template's look (black slides, glowing triangles, logo header).
 
     python pitch/build_round2.py <template.pptx> <out.pptx>
 
