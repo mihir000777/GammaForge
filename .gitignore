@@ -54,3 +54,11 @@ desktop.ini
 .vscode/
 .idea/
 .ipynb_checkpoints/
+
+# --- pitch material and local video projects (kept on this PC only)
+pitch/
+video/forge-film/
+video/launch-film/
+video/launch/
+video/reference/
+video/saas-film/
