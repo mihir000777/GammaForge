@@ -243,7 +243,7 @@ Each run writes to `runs/<run_id>/`:
 | `coverage.json` | Coverage details |
 | `rejected.jsonl` | Every rejected candidate, with its error |
 | `DATASET_CARD.md` | A human-readable card for the dataset |
-| `eval_result.json` | Plain vs few-shot evaluation results |
+| `eval_result.json` | Output of the plain vs few-shot eval harness; offline runs use a mock model, so theirs is not a real result |
 
 ---
 
@@ -251,4 +251,5 @@ Each run writes to `runs/<run_id>/`:
 
 - **Context-free sampling can't see types**, so strongly typed languages like COBOL have low raw acceptance. The verifier enforces quality, and the LLM repair loop improves efficiency.
 - **Realism is bounded by the spec.** QueryDSL has no schema, so table/column pairings are plausible rather than consistent. Adding schema-style rules to `spec.yaml` tightens this.
-- **No LoRA training in the box.** The dataset is ready for fine-tuning and an A/B (plain vs few-shot) eval harness is included; results from the offline MockClient are labelled SIMULATED.
+- **No LoRA training in the box.** The dataset is ready for fine-tuning, but training itself is a next step.
+- **No eval results yet.** A real local-model eval is planned.

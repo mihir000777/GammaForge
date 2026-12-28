@@ -2417,15 +2417,6 @@ window.GF_DATA = {
    "syntax": 25,
    "semantic": 5,
    "structural_duplicate": 2
-  },
-  "eval": {
-   "prompt_a_syntax_pct": 0.0,
-   "prompt_a_semantic_pct": 0.0,
-   "prompt_b_syntax_pct": 0.0,
-   "prompt_b_semantic_pct": 0.0,
-   "n_eval": 3,
-   "is_simulated": false,
-   "note": ""
   }
  }
 };

@@ -153,12 +153,11 @@ def main() -> None:
     oll = ROOT / "runs" / "ollama_cobol" / "report.json"
     if oll.exists():
         r = json.loads(oll.read_text(encoding="utf-8"))
-        ev = ROOT / "runs" / "ollama_cobol" / "eval_result.json"
+        # The run's 3-item eval is too small to be a result, so it is not published.
         data["ollama"] = {
             "programs": r.get("unique_programs"), "pairs": r.get("total_samples"),
             "precision": r.get("quality", {}).get("instruction_precision_pct"),
             "rejections": r.get("rejection_reasons", {}),
-            "eval": json.loads(ev.read_text(encoding="utf-8")) if ev.exists() else None,
         }
 
     out = ROOT / "site" / "data.js"

@@ -238,7 +238,7 @@
   $("limits").innerHTML = [
     ["Context-free sampling", "Sampling cannot see types, so the verifier rejects many COBOL candidates" + (cobol ? " (" + fmt(100 - cobol.metrics.acceptance) + "% here)" : "") + ". The LLM backend repairs them using the error message."],
     ["Semantics need a spec", "Realism is only as strong as the semantic rules. QueryDSL has no schema, so table and column pairings stay plausible rather than consistent."],
-    ["No fine-tune in the box", "The dataset is fine-tuning ready and a plain vs few-shot eval harness is included, but LoRA training itself is a next step."],
+    ["No fine-tune in the box", "The dataset is fine-tuning ready, but LoRA training itself is a next step. A real local-model eval is planned; no eval results are claimed yet."],
   ].map((x) => '<div class="limit"><strong>' + x[0] + "</strong><p>" + x[1] + "</p></div>").join("");
 
   /* ---------------- Motion: reveals, count-up, skyline growth, tilt ---------------- */
