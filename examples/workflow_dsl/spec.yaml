@@ -24,6 +24,21 @@ semantic_rules:
     parent_node: workflow
     child_node: step_block
 
+  - type: references_defined
+    define_node: step_block
+    use_node: step_ref
+    field: NAME
+
+  - type: forbid_pattern
+    node: condition
+    regex: '^\s*("[^"]*"|-?[0-9][0-9.]*|true|false)\s*(==|!=|<|>|<=|>=)\s*("[^"]*"|-?[0-9][0-9.]*|true|false)\s*$'
+    message: a condition must test a variable or a call, not two constants
+
+  - type: forbid_pattern
+    node: condition
+    regex: '(true|false)\s*(<|>|<=|>=)|(<|>|<=|>=)\s*(true|false)'
+    message: true and false cannot be ordered with < or >
+
 display_name: WorkflowDSL
 artifact: workflow
 

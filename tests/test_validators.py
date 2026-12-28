@@ -114,3 +114,23 @@ def test_unknown_rule_type_raises(tmp_path):
     )
     with pytest.raises(ValueError, match="uniqe_names"):
         SemanticValidator(spec)
+
+
+@pytest.mark.parametrize("condition", ["false < 30", "1 == 2"])
+def test_constant_only_condition_rejected(loader, validator, condition):
+    src = f'workflow w {{ step a {{ if ( {condition} ) {{ log "x" ; }} }} }}'
+    errors = validator.validate(loader.parser().parse(src), src)
+    assert any("forbid_pattern" in e for e in errors), errors
+
+
+def test_condition_on_variable_passes(loader, validator):
+    src = 'workflow w { var n = 3 ; step a { if ( n > 1 ) { log "x" ; } } }'
+    assert validator.validate(loader.parser().parse(src), src) == []
+
+
+def test_workflow_spec_rejects_trigger_running_missing_step(loader, validator):
+    bad = 'workflow w { on schedule ( "x" ) { run ghost ; } step a { log "ok" ; } }'
+    good = bad.replace("run ghost", "run a")
+    errors = validator.validate(loader.parser().parse(bad), bad)
+    assert any("references_defined" in e and "ghost" in e for e in errors), errors
+    assert validator.validate(loader.parser().parse(good), good) == []

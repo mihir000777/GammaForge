@@ -122,7 +122,7 @@ Reproduce all of it with `python scripts/build_site.py --fresh`.
 
 | Brief requirement | How GrammaForge does it | Evidence (seeded demo runs) |
 |---|---|---|
-| **01** Grammar, semantics, seeds as inputs | Lark EBNF grammar; `spec.yaml` with 6 generic rule types (`declared_before_use`, `unique_names`, `value_range`, `required_child`, `type_check`, `forbid_pattern`); seeds that fail parse/spec are reported, not used | 4 languages, 26 seeds, 28 semantic rules |
+| **01** Grammar, semantics, seeds as inputs | Lark EBNF grammar; `spec.yaml` with 7 generic rule types (`declared_before_use`, `unique_names`, `value_range`, `required_child`, `type_check`, `references_defined`, `forbid_pattern`); seeds that fail parse/spec are reported, not used | 4 languages, 26 seeds, 28 semantic rules |
 | **02** Instruction/response pairs that describe accurately | AST-grounded describer (`core/describe.py`), faithfulness metric (`core/quality.py`) | Instruction entity precision **100%** in all 4 languages; generate-instruction recall 84–99% |
 | **03** Complete grammar coverage, enough times | `core/altmatch.py` + coverage rounds in `pipeline.py` | Construct coverage 98.5–100%; constructs with 3+ examples 92–100% |
 | **04** Reference-parser verification | Parse + semantic + round-trip + dedup on every program; seeds pre-registered so they're never copied | 401/401 shipped programs re-validate; 529 candidates rejected |
