@@ -13,6 +13,7 @@ Supported rule types:
   - required_child
   - references_defined  (every used name is defined somewhere, in any order)
   - forbid_pattern
+  - operand_types       (names and literals used together have agreeing types)
 
 A spec that uses any other rule type is rejected with a ValueError when the
 validator is created, so a typo can never silently switch a check off.
@@ -41,6 +42,7 @@ class SemanticValidator:
         "required_child",
         "references_defined",
         "forbid_pattern",
+        "operand_types",
     }
 
     def __init__(self, spec_path: Path) -> None:
@@ -79,6 +81,8 @@ class SemanticValidator:
                     errors.extend(self._check_references_defined(tree, rule))
                 elif rtype == "forbid_pattern":
                     errors.extend(self._check_forbid_pattern(tree, rule))
+                elif rtype == "operand_types":
+                    errors.extend(self._check_operand_types(tree, rule))
             except Exception as exc:  # noqa: BLE001
                 errors.append(f"[validator-error] {rtype}: {exc}")
         return errors
@@ -249,6 +253,48 @@ class SemanticValidator:
                     errors.append(f"[forbid_pattern] {msg}: '{text}'")
         return errors
 
+    def _check_operand_types(self, tree: lark.Tree, rule: dict) -> list[str]:
+        """
+        Every name and literal inside each of `nodes` must have a type in `allow`, or,
+        without `allow`, they must all have the same type. A name's type is the key in
+        `types` whose regex matches the `type_node` text of its `declare_node`; a
+        literal's type comes from `literals`. Undeclared names are left to other rules.
+        """
+        import re
+        declare_node: str = rule["declare_node"]
+        type_node: str = rule["type_node"]
+        field: str = rule.get("field", "name")
+        types = {t: re.compile(rx) for t, rx in rule["types"].items()}
+        literals: dict[str, str] = rule.get("literals", {})
+        allow: list[str] | None = rule.get("allow")
+
+        declared: dict[str, str] = {}
+        for item in tree.find_data(declare_node):
+            name = self._get_field(item, field)
+            for clause in item.find_data(type_node):
+                text = " ".join(str(t) for t in clause.scan_values(lambda _: True))
+                found = next((t for t, rx in types.items() if rx.search(text)), None)
+                if name and found:
+                    declared[name] = found
+
+        errors: list[str] = []
+        for subtree in tree.iter_subtrees_topdown():
+            if subtree.data not in rule["nodes"]:
+                continue
+            operands: list[tuple[str, str]] = []
+            for tok in subtree.scan_values(lambda _: True):
+                kind = literals.get(tok.type) or declared.get(str(tok))
+                if kind:
+                    operands.append((str(tok), kind))
+            if allow is not None:
+                errors.extend(f"[operand_types] '{text}' in '{subtree.data}' is {kind}, "
+                              f"expected {' or '.join(allow)}"
+                              for text, kind in operands if kind not in allow)
+            elif len({kind for _, kind in operands}) > 1:
+                errors.append(f"[operand_types] '{subtree.data}' mixes types: "
+                              + ", ".join(f"'{text}' is {kind}" for text, kind in operands))
+        return errors
+
     # ------------------------------------------------------------------
     # Helpers
     # ------------------------------------------------------------------
@@ -323,6 +369,10 @@ class SemanticValidator:
             if r.get("type") == "forbid_pattern":
                 out.setdefault(r["node"], []).append(r["regex"])
         return out
+
+    def spec_operand_types(self) -> list[dict]:
+        """The operand_types rules, so the sampler can keep operand types in agreement."""
+        return [r for r in self._rules if r.get("type") == "operand_types"]
 
     @property
     def rules(self) -> list[dict]:

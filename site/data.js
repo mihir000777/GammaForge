@@ -5,133 +5,133 @@ window.GF_DATA = {
     "nodes": [
      {
       "id": "start",
-      "hits": 96,
+      "hits": 109,
       "depth": 0,
       "alts": 1
      },
      {
       "id": "cobol_program",
-      "hits": 96,
+      "hits": 109,
       "depth": 1,
       "alts": 2
      },
      {
       "id": "data_div",
-      "hits": 95,
+      "hits": 108,
       "depth": 2,
       "alts": 1
      },
      {
       "id": "identification_div",
-      "hits": 96,
+      "hits": 109,
       "depth": 2,
       "alts": 1
      },
      {
       "id": "procedure_div",
-      "hits": 96,
+      "hits": 109,
       "depth": 2,
       "alts": 1
      },
      {
       "id": "data_item",
-      "hits": 197,
+      "hits": 228,
       "depth": 3,
       "alts": 2
      },
      {
       "id": "statement",
-      "hits": 308,
+      "hits": 363,
       "depth": 3,
       "alts": 7
      },
      {
       "id": "add_stmt",
-      "hits": 29,
+      "hits": 35,
       "depth": 4,
       "alts": 1
      },
      {
       "id": "compute_stmt",
-      "hits": 41,
+      "hits": 42,
       "depth": 4,
       "alts": 2
      },
      {
       "id": "display_stmt",
-      "hits": 86,
+      "hits": 109,
       "depth": 4,
       "alts": 1
      },
      {
       "id": "if_stmt",
-      "hits": 26,
+      "hits": 25,
       "depth": 4,
-      "alts": 8
+      "alts": 4
      },
      {
       "id": "level",
-      "hits": 197,
+      "hits": 228,
       "depth": 4,
-      "alts": 3
+      "alts": 2
      },
      {
       "id": "literal",
-      "hits": 182,
+      "hits": 204,
       "depth": 4,
       "alts": 2
      },
      {
       "id": "move_stmt",
-      "hits": 40,
+      "hits": 57,
       "depth": 4,
       "alts": 1
      },
      {
       "id": "perform_stmt",
-      "hits": 43,
+      "hits": 44,
       "depth": 4,
-      "alts": 2
+      "alts": 1
      },
      {
       "id": "pic_clause",
-      "hits": 197,
+      "hits": 228,
       "depth": 4,
       "alts": 5
      },
      {
       "id": "subtract_stmt",
-      "hits": 43,
+      "hits": 51,
       "depth": 4,
       "alts": 1
      },
      {
       "id": "arith_op",
-      "hits": 28,
+      "hits": 32,
       "depth": 5,
       "alts": 4
      },
      {
       "id": "condition",
-      "hits": 26,
+      "hits": 25,
       "depth": 5,
       "alts": 1
      },
      {
       "id": "display_arg",
-      "hits": 111,
+      "hits": 146,
       "depth": 5,
       "alts": 2
      },
      {
       "id": "expr",
-      "hits": 233,
+      "hits": 267,
       "depth": 5,
       "alts": 3
      },
      {
       "id": "compare_op",
-      "hits": 26,
+      "hits": 25,
       "depth": 6,
       "alts": 5
      }
@@ -253,119 +253,113 @@ window.GF_DATA = {
    "seeds": 5,
    "seed_example": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CALC-PAY.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 HOURS-WORKED PIC 9(3) VALUE 40 .\n01 PAY-RATE PIC 9(3) VALUE 25 .\n01 GROSS-PAY PIC 9(5) VALUE 0 .\nPROCEDURE DIVISION.\nCOMPUTE GROSS-PAY = HOURS-WORKED * PAY-RATE .\nDISPLAY \"GROSS PAY:\" GROSS-PAY .\nSTOP RUN.",
    "grammar_lines": 33,
-   "spec_rules": 16,
+   "spec_rules": 21,
    "metrics": {
-    "pairs": 480,
-    "programs": 96,
-    "train": 430,
-    "val": 50,
-    "skeletons": 140,
-    "rejected": 44,
-    "acceptance": 68.6,
+    "pairs": 545,
+    "programs": 109,
+    "train": 490,
+    "val": 55,
+    "skeletons": 177,
+    "rejected": 68,
+    "acceptance": 61.6,
     "coverage": 100.0,
-    "coverage_k": 98.46,
+    "coverage_k": 96.67,
     "min_hits": 3,
-    "constructs": 65,
+    "constructs": 60,
     "alt_coverage": 100.0,
     "precision": 100.0,
-    "recall": 95.4,
-    "jaccard": 0.408,
-    "shapes": 96,
-    "seed_vocab": 87.5,
+    "recall": 96.8,
+    "jaccard": 0.4042,
+    "shapes": 109,
+    "seed_vocab": 86.9,
     "idiom": 100.0,
-    "distinct3": 0.3818
+    "distinct3": 0.4028
    },
    "tasks": {
-    "generate": 192,
-    "explain": 96,
-    "bugfix": 96,
-    "complete": 96
+    "generate": 218,
+    "explain": 109,
+    "bugfix": 109,
+    "complete": 109
    },
    "rejections": {
-    "unrealistic_size": 6,
-    "semantic": 30,
-    "structural_duplicate": 8
+    "semantic": 54,
+    "structural_duplicate": 14
    },
    "bug_kinds": {
-    "missing_token": 24,
-    "keyword_typo": 21,
-    "undeclared_reference": 18,
-    "value_out_of_range": 21,
+    "missing_token": 25,
+    "keyword_typo": 27,
+    "value_out_of_range": 18,
+    "undeclared_reference": 27,
     "duplicate_name": 12
    },
    "constructs": {
-    "add_stmt": 29,
-    "arith_op": 28,
-    "arith_op -> '*'": 15,
-    "arith_op -> '+'": 3,
-    "arith_op -> '-'": 4,
-    "arith_op -> '/'": 6,
-    "cobol_program": 96,
-    "cobol_program -> data_div": 95,
-    "compare_op": 26,
-    "compare_op -> '<'": 4,
-    "compare_op -> '<='": 1,
-    "compare_op -> '='": 7,
-    "compare_op -> '>'": 10,
+    "add_stmt": 35,
+    "arith_op": 32,
+    "arith_op -> '*'": 17,
+    "arith_op -> '+'": 5,
+    "arith_op -> '-'": 5,
+    "arith_op -> '/'": 5,
+    "cobol_program": 109,
+    "cobol_program -> data_div": 108,
+    "compare_op": 25,
+    "compare_op -> '<'": 5,
+    "compare_op -> '<='": 4,
+    "compare_op -> '='": 4,
+    "compare_op -> '>'": 8,
     "compare_op -> '>='": 4,
-    "compute_stmt": 41,
-    "compute_stmt -> arith_op": 28,
-    "condition": 26,
-    "data_div": 95,
-    "data_item": 197,
-    "data_item -> 'VALUE'": 182,
-    "data_item -> literal": 182,
-    "display_arg": 111,
-    "display_arg -> NAME": 59,
-    "display_arg -> STRING": 52,
-    "display_stmt": 86,
-    "expr": 233,
-    "expr -> INT": 81,
-    "expr -> NAME": 131,
-    "expr -> STRING": 21,
-    "identification_div": 96,
-    "if_stmt": 26,
-    "if_stmt -> 'ELSE'": 9,
-    "if_stmt -> 'END-IF'": 11,
-    "if_stmt -> 'END-IF.'": 15,
-    "if_stmt -> 'THEN'": 12,
-    "level": 197,
-    "level -> '01'": 141,
-    "level -> '05'": 46,
-    "level -> '77'": 10,
-    "literal": 182,
-    "literal -> INT": 166,
-    "literal -> STRING": 16,
-    "move_stmt": 40,
-    "perform_stmt": 43,
-    "perform_stmt -> 'END-PERFORM'": 12,
-    "perform_stmt -> 'END-PERFORM.'": 31,
-    "pic_clause": 197,
-    "pic_clause -> ')'": 136,
-    "pic_clause -> ')V99'": 40,
-    "pic_clause -> '9'": 18,
-    "pic_clause -> '9('": 160,
-    "pic_clause -> 'X'": 3,
-    "pic_clause -> 'X('": 16,
-    "pic_clause -> INT": 176,
-    "procedure_div": 96,
-    "start": 96,
-    "statement": 308,
-    "statement -> add_stmt": 29,
-    "statement -> compute_stmt": 41,
-    "statement -> display_stmt": 86,
-    "statement -> if_stmt": 26,
-    "statement -> move_stmt": 40,
-    "statement -> perform_stmt": 43,
-    "statement -> subtract_stmt": 43,
-    "subtract_stmt": 43
+    "compute_stmt": 42,
+    "compute_stmt -> arith_op": 32,
+    "condition": 25,
+    "data_div": 108,
+    "data_item": 228,
+    "data_item -> 'VALUE'": 204,
+    "data_item -> literal": 204,
+    "display_arg": 146,
+    "display_arg -> NAME": 76,
+    "display_arg -> STRING": 70,
+    "display_stmt": 109,
+    "expr": 267,
+    "expr -> INT": 109,
+    "expr -> NAME": 156,
+    "expr -> STRING": 2,
+    "identification_div": 109,
+    "if_stmt": 25,
+    "if_stmt -> 'ELSE'": 17,
+    "if_stmt -> 'THEN'": 18,
+    "level": 228,
+    "level -> '01'": 213,
+    "level -> '77'": 15,
+    "literal": 204,
+    "literal -> INT": 199,
+    "literal -> STRING": 5,
+    "move_stmt": 57,
+    "perform_stmt": 44,
+    "pic_clause": 228,
+    "pic_clause -> ')'": 170,
+    "pic_clause -> ')V99'": 50,
+    "pic_clause -> '9'": 7,
+    "pic_clause -> '9('": 211,
+    "pic_clause -> 'X'": 1,
+    "pic_clause -> 'X('": 9,
+    "pic_clause -> INT": 220,
+    "procedure_div": 109,
+    "start": 109,
+    "statement": 363,
+    "statement -> add_stmt": 35,
+    "statement -> compute_stmt": 42,
+    "statement -> display_stmt": 109,
+    "statement -> if_stmt": 25,
+    "statement -> move_stmt": 57,
+    "statement -> perform_stmt": 44,
+    "statement -> subtract_stmt": 51,
+    "subtract_stmt": 51
    },
    "samples": [
     {
      "task": "generate",
      "style": "terse",
-     "instruction": "Write a COBOL program with PROGRAM-ID `CALC-PAY` that declares `DISCOUNT` (PIC `9(16)V99`, initial value 250), `HOURS-WORKED` (PIC `9(6)`, initial value 25) and `CUST-NAME` (PIC `9(13)`, initial value 500), and whose procedure computes `CUST-NAME = DISCOUNT * DISCOUNT`.",
-     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CALC-PAY .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 DISCOUNT PIC 9(16)V99 VALUE 250 .\n05 HOURS-WORKED PIC 9(6) VALUE 25 .\n01 CUST-NAME PIC 9(13) VALUE 500 .\nPROCEDURE DIVISION.\nCOMPUTE CUST-NAME = DISCOUNT * DISCOUNT .\nSTOP RUN.",
+     "instruction": "Write a COBOL program with PROGRAM-ID `LOOP-COUNTER` that declares `PAY-RATE` (PIC `X(6)`), `DISCOUNT` (PIC `9(5)V99`, initial value 25) and `ORDER-TOTAL` (PIC `9(6)`, initial value 6), and whose procedure displays `DISCOUNT`; moves `100` into `DISCOUNT`.",
+     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LOOP-COUNTER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PAY-RATE PIC X(6) .\n01 DISCOUNT PIC 9(5)V99 VALUE 25 .\n01 ORDER-TOTAL PIC 9(6) VALUE 6 .\nPROCEDURE DIVISION.\nDISPLAY DISCOUNT.\nMOVE 100 TO DISCOUNT.\nSTOP RUN.",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -381,8 +375,8 @@ window.GF_DATA = {
     {
      "task": "generate",
      "style": "terse",
-     "instruction": "In COBOL, write a program with PROGRAM-ID `HELLO-WORLD` that declares `REC-WORKED` (PIC `9(9)`, initial value 25), `COUNTER` (PIC `9(6)`, initial value 500) and `BALANCE-HOURS` (PIC `9(17)V99`, initial value 20), and whose procedure displays `\"STANDARD PRICE\"`.",
-     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n77 REC-WORKED PIC 9(9) VALUE 25 .\n05 COUNTER PIC 9(6) VALUE 500 .\n01 BALANCE-HOURS PIC 9(17)V99 VALUE 20 .\nPROCEDURE DIVISION.\nDISPLAY \"STANDARD PRICE\" .\nSTOP RUN.",
+     "instruction": "Create a COBOL program with PROGRAM-ID `ORDER-CHECK` that declares `COUNTER` (PIC `9(4)`, initial value 40), and whose procedure displays `COUNTER`; repeats 13 times: adds `COUNTER` to `COUNTER`; repeats 77 times: subtracts `30` from `COUNTER`.",
+     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ORDER-CHECK.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 COUNTER PIC 9(4) VALUE 40 .\nPROCEDURE DIVISION.\nDISPLAY COUNTER.\nPERFORM 13 TIMES\nADD COUNTER TO COUNTER\nPERFORM 77 TIMES\nSUBTRACT 30 FROM COUNTER\nEND-PERFORM\nEND-PERFORM.\nSTOP RUN.",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -393,13 +387,13 @@ window.GF_DATA = {
      "recall": 1.0,
      "bug_kind": null,
      "error": null,
-     "ast_depth": 5
+     "ast_depth": 9
     },
     {
      "task": "generate",
-     "style": "terse",
-     "instruction": "Create a COBOL program with PROGRAM-ID `CALC-PAY` that declares `COUNTER` (PIC `9(14)`, initial value 20), `DISCOUNT` (PIC `9(3)V99`, initial value 0) and `HOURS-WORKED` (PIC `9(6)`, initial value 25), and whose procedure displays `\"ALICE\"` and `\"STANDARD PRICE\"`.",
-     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CALC-PAY .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 COUNTER PIC 9(14) VALUE 20 .\n05 DISCOUNT PIC 9(3)V99 VALUE 0 .\n01 HOURS-WORKED PIC 9(6) VALUE 25 .\nPROCEDURE DIVISION.\nDISPLAY \"ALICE\" \"STANDARD PRICE\" .\nSTOP RUN.",
+     "style": "expert",
+     "instruction": "COBOL: implement a program with PROGRAM-ID `CUSTOMER-REC` that declares `HOURS-WORKED` (PIC `9(6)`, initial value 0) and `ORDER-TOTAL` (PIC `9(9)`, initial value 25), and whose procedure moves `ORDER-TOTAL` into `HOURS-WORKED`; displays `HOURS-WORKED`. Return only the code.",
+     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUSTOMER-REC.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 HOURS-WORKED PIC 9(6) VALUE 0 .\n01 ORDER-TOTAL PIC 9(9) VALUE 25 .\nPROCEDURE DIVISION.\nMOVE ORDER-TOTAL TO HOURS-WORKED.\nDISPLAY HOURS-WORKED.\nSTOP RUN.",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -415,8 +409,8 @@ window.GF_DATA = {
     {
      "task": "generate",
      "style": "beginner",
-     "instruction": "As a COBOL beginner, how would I write a program with PROGRAM-ID `CUST-NAME` that declares `COUNTER` (PIC `9(7)V99`, initial value 0), `DISCOUNT` (PIC `9(5)V99`, initial value 40), `BALANCE` (PIC `X(14)`) and `ORDER-CHECK` (PIC `9(3)`), and whose procedure displays `ORDER-CHECK`?",
-     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUST-NAME .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 COUNTER PIC 9(7)V99 VALUE 0 .\n05 DISCOUNT PIC 9(5)V99 VALUE 40 .\n01 BALANCE PIC X(14) .\n01 ORDER-CHECK PIC 9(3) .\nPROCEDURE DIVISION.\nDISPLAY ORDER-CHECK .\nSTOP RUN.",
+     "instruction": "As a COBOL beginner, how would I write a program with PROGRAM-ID `HELLO-WORLD` that declares `HOURS-WORKED` (PIC `9(6)`, initial value 0) and `LOOP-COUNTER` (PIC `9(2)V99`, initial value 20), and whose procedure adds `100` to `LOOP-COUNTER`; displays `LOOP-COUNTER`?",
+     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 HOURS-WORKED PIC 9(6) VALUE 0 .\n01 LOOP-COUNTER PIC 9(2)V99 VALUE 20 .\nPROCEDURE DIVISION.\nADD 100 TO LOOP-COUNTER.\nDISPLAY LOOP-COUNTER.\nSTOP RUN.",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -432,8 +426,8 @@ window.GF_DATA = {
     {
      "task": "explain",
      "style": "explain",
-     "instruction": "Explain what this COBOL code does:\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 BALANCE PIC 9(7) VALUE 30 .\nPROCEDURE DIVISION.\nADD 750 TO BALANCE .\nMOVE 750 TO BALANCE .\nSTOP RUN.\n```",
-     "response": "This COBOL code is a program with PROGRAM-ID `HELLO-WORLD` that declares `BALANCE` (PIC `9(7)`, initial value 30), and whose procedure adds `750` to `BALANCE`; moves `750` into `BALANCE`.\n\nStep by step:\n- `BALANCE` (PIC `9(7)`, initial value 30)\n- Adds `750` to `BALANCE`\n- Moves `750` into `BALANCE`",
+     "instruction": "Describe the behaviour of the following COBOL program.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. ORDER-CHECK.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 HOURS-WORKED PIC 9(12)V99 VALUE 40 .\nPROCEDURE DIVISION.\nDISPLAY HOURS-WORKED.\nSTOP RUN.\n```",
+     "response": "This COBOL code is a program with PROGRAM-ID `ORDER-CHECK` that declares `HOURS-WORKED` (PIC `9(12)V99`, initial value 40), and whose procedure displays `HOURS-WORKED`.\n\nStep by step:\n- `HOURS-WORKED` (PIC `9(12)V99`, initial value 40)\n- Displays `HOURS-WORKED`",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -449,8 +443,8 @@ window.GF_DATA = {
     {
      "task": "explain",
      "style": "explain",
-     "instruction": "Explain what this COBOL code does:\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. CALC-PAY .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 BALANCE PIC 9(2)V99 VALUE 250 .\nPROCEDURE DIVISION.\nCOMPUTE BALANCE = BALANCE * BALANCE .\nSTOP RUN.\n```",
-     "response": "This COBOL code is a program with PROGRAM-ID `CALC-PAY` that declares `BALANCE` (PIC `9(2)V99`, initial value 250), and whose procedure computes `BALANCE = BALANCE * BALANCE`.\n\nStep by step:\n- `BALANCE` (PIC `9(2)V99`, initial value 250)\n- Computes `BALANCE = BALANCE * BALANCE`",
+     "instruction": "Describe the behaviour of the following COBOL program.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. LOOP-COUNTER.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 BALANCE PIC 9(6) VALUE 40 .\nPROCEDURE DIVISION.\nDISPLAY \"GROSS PAY:\" BALANCE.\nSTOP RUN.\n```",
+     "response": "This COBOL code is a program with PROGRAM-ID `LOOP-COUNTER` that declares `BALANCE` (PIC `9(6)`, initial value 40), and whose procedure displays `\"GROSS PAY:\"` and `BALANCE`.\n\nStep by step:\n- `BALANCE` (PIC `9(6)`, initial value 40)\n- Displays `\"GROSS PAY:\"` and `BALANCE`",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -466,8 +460,8 @@ window.GF_DATA = {
     {
      "task": "bugfix",
      "style": "value_out_of_range",
-     "instruction": "This COBOL program is rejected with the error \"[value_range] pic_clause value 66.0 out of range [1, 30]\". Fix it and return the corrected code.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. CALC-PAY .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PAY-RATE PIC 9(66) VALUE 500 .\nPROCEDURE DIVISION.\nCOMPUTE PAY-RATE = PAY-RATE .\nSTOP RUN.\n```",
-     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CALC-PAY .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 PAY-RATE PIC 9(3) VALUE 500 .\nPROCEDURE DIVISION.\nCOMPUTE PAY-RATE = PAY-RATE .\nSTOP RUN.",
+     "instruction": "Find and fix the bug in this COBOL program. Return the corrected code.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. ORDER-CHECK.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUST-NAME PIC 9(72) VALUE 0 .\n01 ORDER-TOTAL PIC 9(6)V99 VALUE 25 .\nPROCEDURE DIVISION.\nADD CUST-NAME TO CUST-NAME.\nSTOP RUN.\n```",
+     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. ORDER-CHECK.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUST-NAME PIC 9(5) VALUE 0 .\n01 ORDER-TOTAL PIC 9(6)V99 VALUE 25 .\nPROCEDURE DIVISION.\nADD CUST-NAME TO CUST-NAME.\nSTOP RUN.",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -475,16 +469,16 @@ window.GF_DATA = {
       "unique": true
      },
      "precision": 1.0,
-     "recall": 0.75,
+     "recall": 1.0,
      "bug_kind": "value_out_of_range",
-     "error": "[value_range] pic_clause value 66.0 out of range [1, 30]",
+     "error": "[value_range] pic_clause value 72.0 out of range [1, 30]",
      "ast_depth": 5
     },
     {
      "task": "bugfix",
      "style": "value_out_of_range",
-     "instruction": "This COBOL program is rejected with the error \"[value_range] pic_clause value 34.0 out of range [1, 30]\". Fix it and return the corrected code.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. BALANCE .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n05 DISCOUNT PIC 9(34) VALUE 500 .\nPROCEDURE DIVISION.\nCOMPUTE DISCOUNT = DISCOUNT + 500 .\nSTOP RUN.\n```",
-     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. BALANCE .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n05 DISCOUNT PIC 9(3) VALUE 500 .\nPROCEDURE DIVISION.\nCOMPUTE DISCOUNT = DISCOUNT + 500 .\nSTOP RUN.",
+     "instruction": "This COBOL program is rejected with the error \"[value_range] pic_clause value 60.0 out of range [1, 30]\". Fix it and return the corrected code.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUSTOMER-REC PIC 9(60) VALUE 750 .\nPROCEDURE DIVISION.\nDISPLAY \"HELLO COBOL WORLD\" .\nSTOP RUN.\n```",
+     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUSTOMER-REC PIC 9(3) VALUE 750 .\nPROCEDURE DIVISION.\nDISPLAY \"HELLO COBOL WORLD\" .\nSTOP RUN.",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -492,16 +486,16 @@ window.GF_DATA = {
       "unique": true
      },
      "precision": 1.0,
-     "recall": 1.0,
+     "recall": 0.8,
      "bug_kind": "value_out_of_range",
-     "error": "[value_range] pic_clause value 34.0 out of range [1, 30]",
+     "error": "[value_range] pic_clause value 60.0 out of range [1, 30]",
      "ast_depth": 5
     },
     {
      "task": "bugfix",
-     "style": "missing_token",
-     "instruction": "Find and fix the bug in this COBOL program. Return the corrected code.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. LOOP-COUNTER .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 GROSS-CUSTOMER PIC 9 VALUE 20 .\nPROCEDURE DIVISION.\nDISPLAY \"DISCOUNT APPLIED\" \"STANDARD PRICE\" MOVE 100 TO GROSS-CUSTOMER .\nSTOP RUN.\n```",
-     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. LOOP-COUNTER .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 GROSS-CUSTOMER PIC 9 VALUE 20 .\nPROCEDURE DIVISION.\nDISPLAY \"DISCOUNT APPLIED\" \"STANDARD PRICE\" .\nMOVE 100 TO GROSS-CUSTOMER .\nSTOP RUN.",
+     "style": "keyword_typo",
+     "instruction": "Find and fix the bug in this COBOL program. Return the corrected code.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 ORDER-TOTAL PIC 9( 5 )V99 VALUE 500 .\n01 DISCOUNT PIC 9( 3 ) VAULE 0 .\nPROCEDURE DIVISION.\nDISPLAY ORDER-TOTAL .\nDISPLAY DISCOUNT .\nSTOP RUN.\n```",
+     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 ORDER-TOTAL PIC 9(5)V99 VALUE 500 .\n01 DISCOUNT PIC 9(3) VALUE 0 .\nPROCEDURE DIVISION.\nDISPLAY ORDER-TOTAL.\nDISPLAY DISCOUNT.\nSTOP RUN.",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -510,15 +504,15 @@ window.GF_DATA = {
      },
      "precision": 1.0,
      "recall": 1.0,
-     "bug_kind": "missing_token",
-     "error": "No terminal matches '1' in the current parser context, at line 7 col 50",
+     "bug_kind": "keyword_typo",
+     "error": "No terminal matches 'V' in the current parser context, at line 6 col 24",
      "ast_depth": 5
     },
     {
      "task": "complete",
      "style": "complete",
-     "instruction": "Complete the following COBOL program so that it is a program with PROGRAM-ID `HELLO-WORLD` that declares `GROSS-PAY` (PIC `9(10)`, initial value 500), and whose procedure repeats 84 times: moves `25` into `GROSS-PAY`.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n```",
-     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 GROSS-PAY PIC 9(10) VALUE 500 .\nPROCEDURE DIVISION.\nPERFORM 84 TIMES\nMOVE 25 TO GROSS-PAY .\nEND-PERFORM.\nSTOP RUN.",
+     "instruction": "Complete the following COBOL program so that it is a program with PROGRAM-ID `CUSTOMER-REC` that declares `CUST-NAME` (PIC `9(18)`, initial value 250), and whose procedure moves `100` into `CUST-NAME`.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. CUSTOMER-REC.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUST-NAME PIC 9(18) VALUE 250 .\n```",
+     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUSTOMER-REC.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUST-NAME PIC 9(18) VALUE 250 .\nPROCEDURE DIVISION.\nMOVE 100 TO CUST-NAME.\nSTOP RUN.",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -529,13 +523,13 @@ window.GF_DATA = {
      "recall": 1.0,
      "bug_kind": null,
      "error": null,
-     "ast_depth": 7
+     "ast_depth": 5
     },
     {
      "task": "complete",
      "style": "complete",
-     "instruction": "Complete the following COBOL program so that it is a program with PROGRAM-ID `CUSTOMER-REC` that declares `DISCOUNT` (PIC `9(10)V99`, initial value 25) and `CUST-NAME` (PIC `9(3)V99`, initial value 5), and whose procedure adds `DISCOUNT` to `DISCOUNT`.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. CUSTOMER-REC .\nDATA DIVISION.\n```",
-     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. CUSTOMER-REC .\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n05 DISCOUNT PIC 9(10)V99 VALUE 25 .\n01 CUST-NAME PIC 9(3)V99 VALUE 5 .\nPROCEDURE DIVISION.\nADD DISCOUNT TO DISCOUNT .\nSTOP RUN.",
+     "instruction": "Complete the following COBOL program so that it is a program with PROGRAM-ID `HELLO-WORLD` that declares `CUST-WORLD` (PIC `9(11)V99`, initial value 20) and `GROSS-PAY` (PIC `9`, initial value 0), and whose procedure moves `1` into `CUST-WORLD`.\n```\nIDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n```",
+     "response": "IDENTIFICATION DIVISION.\nPROGRAM-ID. HELLO-WORLD.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CUST-WORLD PIC 9(11)V99 VALUE 20 .\n01 GROSS-PAY PIC 9 VALUE 0 .\nPROCEDURE DIVISION.\nMOVE 1 TO CUST-WORLD.\nSTOP RUN.",
      "checks": {
       "parse": true,
       "semantic": true,

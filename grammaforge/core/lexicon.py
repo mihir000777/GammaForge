@@ -144,6 +144,7 @@ class LayoutModel:
         # Token gluing: which adjacent token pairs the seeds write with no space
         # between them (e.g. COBOL "9(" INT ")" -> "9(3)", NAME "." -> "CALC-PAY.").
         self._lit = literals or {}
+        self._keywords = {v for v in self._lit.values() if v}
         self._glue: Counter = Counter()
         self._pairs: Counter = Counter()
         for tree in seed_trees or []:
@@ -199,6 +200,22 @@ class LayoutModel:
             return chunk  # pure punctuation
         return "<" + (chunk[-1] if not chunk[-1].isalnum() else "w") + ">"
 
+    def _seen_key(self, chunk: str) -> str:
+        """Like _key, but a word the seeds only write with a full stop glued on
+        ("END-IF.") also teaches the layout of the bare word ("END-IF")."""
+        k = self._key(chunk)
+        return k + "." if k not in self._seen and k + "." in self._seen else k
+
+    def _is_name(self, chunk: str) -> bool:
+        """True for an identifier: where a seed happens to put one says nothing about layout."""
+        word = chunk.rstrip(".")
+        return (bool(self._keywords) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_\-]*", word) is not None
+                and not {word, chunk} & self._keywords)
+
+    def _starts_line(self, k: str) -> bool:
+        """True for a word that begins a line every time it appears in the seeds."""
+        return k[0].isalpha() and self._p(self._line_start, k) == 1.0
+
     def _p(self, counter: Counter, k: str) -> float:
         n = self._seen.get(k, 0)
         return counter.get(k, 0) / n if n else 0.0
@@ -233,11 +250,14 @@ class LayoutModel:
         cur: list[str] = []
         depth = 0
         for ch in chunks:
-            k = self._key(ch)
+            k = self._seen_key(ch)
+            if cur and self._starts_line(k):
+                lines.append((depth, cur))
+                cur = []
             if not cur and self._p(self._closes, k) >= 0.5:
                 depth = max(0, depth - 1)
             cur.append(ch)
-            if self._p(self._nl_after, k) >= 0.5:
+            if self._p(self._nl_after, k) >= 0.5 and not self._is_name(ch):
                 lines.append((depth, cur))
                 cur = []
                 if self._p(self._opens, k) >= 0.5:

@@ -306,6 +306,7 @@ class Pipeline:
             spec_required_children=v.spec_required_children(),
             spec_reference_rules=v.spec_reference_rules(),
             spec_forbidden_patterns=v.spec_forbidden_patterns(),
+            spec_operand_types=v.spec_operand_types(),
             record_hits=False,          # coverage is counted on ACCEPTED programs only
             min_hits=cfg.min_hits,
             alt_prior=self._alt_prior,

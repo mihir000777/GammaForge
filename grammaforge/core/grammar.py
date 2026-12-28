@@ -136,6 +136,10 @@ class GrammarLoader:
         """
         return self._terminal_literals
 
+    def terminal_patterns(self) -> dict[str, str]:
+        """Maps every terminal name to a regex that matches its text."""
+        return {t.name: t.pattern.to_regexp() for t in self._lark.terminals}
+
     def min_heights(self) -> dict[str, int]:
         """
         Precompute minimum derivation height for each rule.

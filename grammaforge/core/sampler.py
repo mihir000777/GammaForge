@@ -12,6 +12,8 @@ Key design decisions (per approved plan):
 5. Tokens are joined with spaces. Grammars must include %ignore WS.
 6. references_defined / forbid_pattern hints from spec.yaml: references are pointed at
    names the program really defines, and a node matching a forbidden pattern is re-derived.
+7. operand_types hints from spec.yaml: the type of each declared name is remembered, and a
+   node whose operands disagree is re-derived the same way.
 """
 from __future__ import annotations
 
@@ -97,6 +99,36 @@ class _NameToken(str):
         return tok
 
 
+class _OperandTypes:
+    """Sampling-time view of one operand_types rule: which type each declared name has."""
+
+    def __init__(self, rule: dict, patterns: dict[str, str]) -> None:
+        self.nodes = set(rule["nodes"])
+        self.declare_node: str = rule["declare_node"]
+        self.type_node: str = rule["type_node"]
+        self._allow: list[str] | None = rule.get("allow")
+        self._types = {t: re.compile(rx) for t, rx in rule["types"].items()}
+        self._literals = [(re.compile(patterns[term]), t)
+                          for term, t in rule.get("literals", {}).items() if term in patterns]
+        self.reset()
+
+    def reset(self) -> None:
+        self._names: dict[str, str] = {}
+        self._last: str | None = None
+
+    def saw_type(self, text: str) -> None:
+        self._last = next((t for t, rx in self._types.items() if rx.search(text)), None)
+
+    def declared(self, name: str) -> None:
+        if self._last:
+            self._names[name] = self._last
+
+    def agrees(self, tokens: list[str]) -> bool:
+        kinds = {self._names.get(t) or next((k for rx, k in self._literals if rx.fullmatch(t)), None)
+                 for t in tokens} - {None}
+        return kinds <= set(self._allow) if self._allow is not None else len(kinds) <= 1
+
+
 def _pick_ident(idx: int) -> str:
     return _IDENT_BANK[idx % len(_IDENT_BANK)]
 
@@ -141,6 +173,7 @@ class CoverageSampler:
         rep_mean: dict[tuple[str, str], float] | None = None,
         spec_reference_rules: dict[str, str] | None = None,
         spec_forbidden_patterns: dict[str, list[str]] | None = None,
+        spec_operand_types: list[dict] | None = None,
     ) -> None:
         # spec_reference_rules: use_node -> define_node (references_defined)
         # spec_forbidden_patterns: node -> regexes its text must not match (forbid_pattern)
@@ -149,6 +182,8 @@ class CoverageSampler:
         self._define_nodes = set(self._references.values())
         self._forbidden = {node: [re.compile(rx) for rx in rxs]
                            for node, rxs in (spec_forbidden_patterns or {}).items()}
+        self._typed = [_OperandTypes(r, loader.terminal_patterns()) for r in spec_operand_types or []]
+        self._checked_nodes = set(self._forbidden).union(*(t.nodes for t in self._typed))
         # ctx_prior: parent-annotated PCFG ((parent_rule, 'rule:idx') -> prob)
         # rep_mean: mean repetition length per (parent_rule, item_rule), learned from seeds
         self._ctx_prior = ctx_prior or {}
@@ -190,6 +225,8 @@ class CoverageSampler:
         self._used_names = set()
         self._rule_counts = {}
         self._pending_decl = []
+        for typed in self._typed:
+            typed.reset()
         tokens = self._resolve_references(self._derive(NonTerminal("start"), depth=0))
         return " ".join(t for t in tokens if t)
 
@@ -282,10 +319,15 @@ class CoverageSampler:
             out.append(t)
         return out
 
+    def _allowed(self, node: str, tokens: list[str]) -> bool:
+        text = " ".join(t for t in tokens if t)
+        return (not any(rx.search(text) for rx in self._forbidden.get(node, []))
+                and all(t.agrees(tokens) for t in self._typed if node in t.nodes))
+
     def _derive_allowed(self, symbol: NonTerminal, depth: int, ctx: str | None,
                         counter: dict | None) -> list[str]:
-        """Derive a node that has forbid_pattern rules, retrying a few times while its text
-        matches one. A discarded try leaves no trace in the symbol table or the counters.
+        """Derive a node that has forbid_pattern or operand_types rules, retrying a few times
+        while it breaks one. A discarded try leaves no trace in the symbol table or the counters.
 
         Near the depth limit only the cheapest alternatives are picked, so every try would
         fail the same way: retries get just enough depth back to choose freely. That is
@@ -303,8 +345,7 @@ class CoverageSampler:
                 tokens = self._derive(symbol, retry_depth if attempt else depth, ctx, counter, check=False)
             finally:
                 self._in_retry = attempts == 1
-            text = " ".join(t for t in tokens if t)
-            if attempt == attempts - 1 or not any(rx.search(text) for rx in self._forbidden[symbol.name]):
+            if attempt == attempts - 1 or self._allowed(symbol.name, tokens):
                 break
             self._sym_table.declared = declared
             self._used_names, self._rule_counts = used, counts
@@ -324,7 +365,7 @@ class CoverageSampler:
             return [self._terminal_text(symbol.name)]
 
         if isinstance(symbol, NonTerminal):
-            if check and symbol.name in self._forbidden:
+            if check and symbol.name in self._checked_nodes:
                 return self._derive_allowed(symbol, depth, ctx, counter)
             alts = self._rule_map.get(symbol.name, [])
             if not alts:
@@ -359,6 +400,12 @@ class CoverageSampler:
                     tokens = self._derive_expansion(symbol.name, chosen, depth, {})
                     # commit names declared by this node only after its body is derived,
                     # so `var x = x` style self-references cannot occur
+                    for typed in self._typed:
+                        if symbol.name == typed.type_node:
+                            typed.saw_type(" ".join(tokens))
+                        if symbol.name == typed.declare_node:
+                            for _, nm in self._pending_decl[mark:]:
+                                typed.declared(nm)
                     for cat, nm in self._pending_decl[mark:]:
                         self._sym_table.declared.setdefault(cat, []).append(nm)
                     del self._pending_decl[mark:]

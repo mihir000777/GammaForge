@@ -9,7 +9,7 @@
   <img src="https://img.shields.io/badge/tests-92%20passing-4cc38a" alt="92 tests passing">
   <img src="https://img.shields.io/badge/python-3-3776AB?logo=python&amp;logoColor=white" alt="Python 3">
   <img src="https://img.shields.io/badge/runs-offline%20by%20default-9e9eaa" alt="Runs offline by default">
-  <img src="https://img.shields.io/badge/shipped%20programs-423%2F423%20re--validate-e5484d" alt="423 of 423 shipped programs re-validate">
+  <img src="https://img.shields.io/badge/shipped%20programs-436%2F436%20re--validate-e5484d" alt="436 of 436 shipped programs re-validate">
   <img src="https://img.shields.io/badge/languages-4%20%C2%B7%200%20code%20changes-93b4ff" alt="4 languages, 0 code changes">
 </p>
 
@@ -39,7 +39,7 @@ The usual workarounds don't hold up either. Rule-based generators churn out repe
 It returns a fine-tuning dataset of instruction/response pairs in which **every program has passed the reference parser, the semantic checks and a round-trip test, and every grammar construct is covered by real examples.** By default it runs entirely offline, with no network calls.
 
 > [!IMPORTANT]
-> **Nothing ships unchecked.** Every candidate program is re-parsed, checked against the semantic spec, round-tripped and deduplicated. In the seeded demo runs, 423 of 423 shipped programs re-validate, and 133 candidates were caught and rejected along the way.
+> **Nothing ships unchecked.** Every candidate program is re-parsed, checked against the semantic spec, round-tripped and deduplicated. In the seeded demo runs, 436 of 436 shipped programs re-validate, and 157 candidates were caught and rejected along the way.
 
 <p align="center">
   <a href="https://mihir000777.github.io/GammaForge/">
@@ -99,18 +99,18 @@ Seed 42, `--n 60`, fully offline:
 
 | | COBOL | SQL | WorkflowDSL | QueryDSL |
 |---|---:|---:|---:|---:|
-| Training pairs | 480 | 618 | 510 | 494 |
-| Unique programs | 96 | 126 | 102 | 99 |
-| Grammar constructs | 65 | 59 | 77 | 119 |
+| Training pairs | 545 | 618 | 510 | 494 |
+| Unique programs | 109 | 126 | 102 | 99 |
+| Grammar constructs | 60 | 59 | 77 | 119 |
 | Construct coverage | 100% | 100% | 100% | 100% |
-| Constructs with 3+ examples | 98.5% | 100% | 92.2% | 100% |
+| Constructs with 3+ examples | 96.7% | 100% | 92.2% | 100% |
 | Instruction entity precision | **100%** | **100%** | **100%** | **100%** |
-| Generate-instruction recall | 95.4% | 84.6% | 98.7% | 90.6% |
-| Mean pairwise token Jaccard | 0.41 | 0.20 | 0.26 | 0.28 |
-| Verifier acceptance rate | 68.6% | 90.0% | 65.4% | 82.5% |
+| Generate-instruction recall | 96.8% | 84.6% | 98.7% | 90.6% |
+| Mean pairwise token Jaccard | 0.40 | 0.20 | 0.26 | 0.28 |
+| Verifier acceptance rate | 61.6% | 90.0% | 65.4% | 82.5% |
 
 > [!NOTE]
-> **Why isn't acceptance 100%? Because the verifier is doing its job.** The sampler reads hints from the spec: it reuses declared names, points references at things that exist, and retries a node that matches a forbidden pattern. What it still gets wrong, mostly a variable used before it is declared, or a program too short or too long to be realistic, the verifier rejects. Every COBOL program that ships has zero type mismatches. With an LLM backend, the retry loop feeds the exact error back so the model can repair it.
+> **Why isn't acceptance 100%? Because the verifier is doing its job.** The sampler reads hints from the spec: it reuses declared names, points references at things that exist, and retries a node that matches a forbidden pattern or mixes types. What it still gets wrong, mostly a variable used before it is declared, or a program too short or too long to be realistic, the verifier rejects. Every COBOL program that ships has zero type mismatches. With an LLM backend, the retry loop feeds the exact error back so the model can repair it.
 
 **A real local-LLM run was put to the test.** With `--backend ollama --model qwen2.5-coder:0.5b` on COBOL, the 0.5B model broke 30 of its rewrites (25 syntax errors, 5 semantic). The verifier caught every one. All 5 paraphrases the model wrote passed the faithfulness check: 100% entity precision, none rejected.
 
@@ -122,13 +122,13 @@ Reproduce all of it with `python scripts/build_site.py --fresh`.
 
 | Brief requirement | How GrammaForge does it | Evidence (seeded demo runs) |
 |---|---|---|
-| **01** Grammar, semantics, seeds as inputs | Lark EBNF grammar; `spec.yaml` with 7 generic rule types (`declared_before_use`, `unique_names`, `value_range`, `required_child`, `type_check`, `references_defined`, `forbid_pattern`); seeds that fail parse/spec are reported, not used | 4 languages, 26 seeds, 31 semantic rules |
+| **01** Grammar, semantics, seeds as inputs | Lark EBNF grammar; `spec.yaml` with 8 generic rule types (`declared_before_use`, `unique_names`, `value_range`, `required_child`, `type_check`, `references_defined`, `forbid_pattern`, `operand_types`); seeds that fail parse/spec are reported, not used | 4 languages, 26 seeds, 36 semantic rules |
 | **02** Instruction/response pairs that describe accurately | AST-grounded describer (`core/describe.py`), faithfulness metric (`core/quality.py`) | Instruction entity precision **100%** in all 4 languages; generate-instruction recall 85–99% |
 | **03** Complete grammar coverage, enough times | `core/altmatch.py` + coverage rounds in `pipeline.py` | Construct coverage 100% in all 4 languages; constructs with 3+ examples 92–100% |
-| **04** Reference-parser verification | Parse + semantic + round-trip + dedup on every program; seeds pre-registered so they're never copied | 423/423 shipped programs re-validate; 133 candidates rejected |
+| **04** Reference-parser verification | Parse + semantic + round-trip + dedup on every program; seeds pre-registered so they're never copied | 436/436 shipped programs re-validate; 157 candidates rejected |
 | **05** Realistic, diverse code | Seed-learned PCFG / lexicon / layout; exact, structural and near-duplicate removal | Every program has a distinct AST shape; about 87–99% of names from the seed vocabulary; 100% seed idiom alignment |
-| ✅ Validity shown on COBOL | COBOL spec with declare-before-use and PIC/VALUE type agreement | 0 type mismatches in shipped COBOL |
-| ✅ Ready for DSLM fine-tuning | OpenAI chat + Alpaca JSONL, program-level train/val split, per-pair metadata, `DATASET_CARD.md` | 2,102 pairs; 1,883 train / 219 val |
+| ✅ Validity shown on COBOL | COBOL spec with declare-before-use, PIC/VALUE size and type agreement, and operand types | 0 type mismatches in shipped COBOL |
+| ✅ Ready for DSLM fine-tuning | OpenAI chat + Alpaca JSONL, program-level train/val split, per-pair metadata, `DATASET_CARD.md` | 2,167 pairs; 1,943 train / 224 val |
 | ✅ Scales to new languages | No language-specific code anywhere in the engine | 4 languages, 0 code changes |
 | 🔒 Confidentiality | Offline mock backend by default; local Ollama for LLM steps; remote API only by explicit opt-in | Demo data generated with no network calls |
 
@@ -247,7 +247,7 @@ Each run writes to `runs/<run_id>/`:
 
 ## Honest limitations
 
-- **Sampling only knows the hints in the spec.** It has no real type system, so some candidates are still invalid (31% for COBOL in the demo run). The verifier enforces quality, and the LLM repair loop improves efficiency.
+- **Sampling only knows the hints in the spec.** It has no real type system, so some candidates are still invalid (38% for COBOL in the demo run). The verifier enforces quality, and the LLM repair loop improves efficiency.
 - **Realism is bounded by the spec.** QueryDSL has no schema, so table/column pairings are plausible rather than consistent. Adding schema-style rules to `spec.yaml` tightens this.
 - **No LoRA training in the box.** The dataset is ready for fine-tuning, but training itself is a next step.
 - **No eval results yet.** A real local-model eval is planned.

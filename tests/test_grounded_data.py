@@ -107,7 +107,7 @@ def test_bugfix_pairs_are_real_defects(dsl):
 def test_value_range_checks_only_own_value(tmp_path):
     g, v, *_ = _load("cobol_dsl")
     src = ('IDENTIFICATION DIVISION. PROGRAM-ID. X. DATA DIVISION. WORKING-STORAGE SECTION. '
-           '01 A PIC 9(3) VALUE 0 . PROCEDURE DIVISION. PERFORM 5 TIMES MOVE 750 TO A . '
+           '01 A PIC 9(3) VALUE 0 . PROCEDURE DIVISION. PERFORM 5 TIMES MOVE 750 TO A '
            'END-PERFORM. STOP RUN.')
     assert v.validate(g.parser().parse(src), src) == []
 
@@ -118,6 +118,91 @@ def test_forbid_pattern_catches_type_mismatch():
            '01 A PIC 9(3) VALUE "ALICE" . PROCEDURE DIVISION. DISPLAY A . STOP RUN.')
     errs = v.validate(g.parser().parse(src), src)
     assert any("forbid_pattern" in e for e in errs)
+
+
+def _cobol(items: str, body: str) -> str:
+    return ('IDENTIFICATION DIVISION. PROGRAM-ID. X. DATA DIVISION. WORKING-STORAGE SECTION. '
+            f'{items} PROCEDURE DIVISION. {body} STOP RUN.')
+
+
+@pytest.mark.parametrize("item,fits", [
+    ("9(3) VALUE 250", True), ("9(1) VALUE 250", False), ("9(1)V99 VALUE 25", False),
+    ("9(3)V99 VALUE 250", True), ("9 VALUE 5", True), ("9 VALUE 50", False),
+    ("9(18) VALUE 123456789012345678", True), ("9(17) VALUE 123456789012345678", False),
+    ('X(5) VALUE "ALICE"', True), ('X(4) VALUE "ALICE"', False),
+    ('X VALUE "A"', True), ('X VALUE "AB"', False),
+])
+def test_cobol_value_must_fit_its_picture(item, fits):
+    g, v, *_ = _load("cobol_dsl")
+    src = _cobol(f"01 A PIC {item} .", "DISPLAY A .")
+    assert (v.validate(g.parser().parse(src), src) == []) is fits
+
+
+@pytest.mark.parametrize("body,ok", [
+    ("IF A > 1 THEN DISPLAY A ELSE DISPLAY B END-IF.", True),
+    ("IF A > 1 THEN DISPLAY A . ELSE DISPLAY B . END-IF.", False),
+    ("PERFORM 5 TIMES ADD 1 TO A IF A > 3 DISPLAY A END-IF END-PERFORM.", True),
+    ("PERFORM 5 TIMES ADD 1 TO A . END-PERFORM.", False),
+    ("DISPLAY A", False),
+])
+def test_cobol_full_stop_only_ends_outermost_statements(body, ok):
+    g, *_ = _load("cobol_dsl")
+    src = _cobol("01 A PIC 9(3) . 01 B PIC 9(3) .", body)
+    if ok:
+        g.parser().parse(src)
+    else:
+        with pytest.raises(LarkError):
+            g.parser().parse(src)
+
+
+@pytest.mark.parametrize("body,ok", [
+    ("ADD 1 TO N .", True), ("ADD T TO N .", False), ("ADD 1 TO T .", False),
+    ("SUBTRACT N FROM T .", False), ("COMPUTE N = N * 2 .", True), ("COMPUTE N = N * T .", False),
+    ("MOVE T TO N .", False), ("MOVE \"BOB\" TO T .", True), ("MOVE \"BOB\" TO N .", False),
+    ("IF N > 1 DISPLAY T END-IF.", True), ("IF T = \"BOB\" DISPLAY N END-IF.", True),
+    ("IF T > 1 DISPLAY N END-IF.", False), ("IF N = T DISPLAY N END-IF.", False),
+    ("IF 1 > 2 DISPLAY N END-IF.", False), ("DISPLAY N T .", True),
+])
+def test_cobol_operand_types_must_agree(body, ok):
+    g, v, *_ = _load("cobol_dsl")
+    src = _cobol("01 N PIC 9(3) . 01 T PIC X(9) .", body)
+    assert (v.validate(g.parser().parse(src), src) == []) is ok
+
+
+def test_sampler_follows_operand_types(tmp_path):
+    p = Pipeline(PipelineConfig(dsl_path=Path("examples/cobol_dsl"), n_samples=60, backend="mock",
+                                run_id="t_types", n_eval=1, max_rounds=1, seed=5))
+    p._run_dir = tmp_path
+    assert p.run_sync().success
+    errors = [json.loads(line)["error"] for line in (tmp_path / "rejected.jsonl").read_text().splitlines()]
+    assert sum("operand_types" in e for e in errors) <= 0.05 * p._progress.generated
+
+
+def test_cobol_has_no_orphan_level_05():
+    g, *_ = _load("cobol_dsl")
+    with pytest.raises(LarkError):
+        g.parser().parse(_cobol("05 A PIC 9(3) .", "DISPLAY A ."))
+
+
+def test_cobol_reserved_words_are_not_data_names():
+    g, *_ = _load("cobol_dsl")
+    src = _cobol("01 A PIC 9(3) . 01 B PIC 9(3) .", "PERFORM 2 TIMES DISPLAY A DISPLAY B END-PERFORM.")
+    assert len(list(g.parser().parse(src).find_data("display_stmt"))) == 2
+
+
+def test_layout_never_breaks_a_line_after_a_name():
+    g, v, seeds, trees = _load("cobol_dsl")
+    src = _cobol("01 COUNTER PIC 9(3) .", "DISPLAY COUNTER COUNTER . COMPUTE COUNTER = COUNTER / 2 .")
+    out = LayoutModel(seeds, trees, g.terminal_literals()).format(src, g.parser().parse(src))
+    assert [ln.split()[0] for ln in out.splitlines()[-3:]] == ["DISPLAY", "COMPUTE", "STOP"]
+
+
+def test_layout_breaks_lines_between_statements_without_full_stops():
+    g, v, seeds, trees = _load("cobol_dsl")
+    src = _cobol("01 A PIC 9(3) .", "PERFORM 2 TIMES IF A > 1 DISPLAY A END-IF MOVE 1 TO A END-PERFORM.")
+    out = LayoutModel(seeds, trees, g.terminal_literals()).format(src, g.parser().parse(src))
+    assert out.splitlines()[-7:] == ["PERFORM 2 TIMES", "IF A > 1", "DISPLAY A", "END-IF",
+                                     "MOVE 1 TO A", "END-PERFORM.", "STOP RUN."]
 
 
 def test_seed_lexicon_learns_naming_convention():
