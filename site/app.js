@@ -192,7 +192,7 @@
   const rejTotal = Object.values(allRej).reduce((a, b) => a + b, 0);
   const groups = [
     ["Required features", [
-      ["Grammar, semantics and seeds as inputs", "Lark EBNF grammar, a YAML semantic spec with 6 rule types, and 5 to 8 seeds per language. Seeds that fail the parser or spec are reported, never used.",
+      ["Grammar, semantics and seeds as inputs", "Lark EBNF grammar, a YAML semantic spec with 7 rule types, and 5 to 8 seeds per language. Seeds that fail the parser or spec are reported, never used.",
         sum((l) => l.seeds) + " seeds, " + sum((l) => l.spec_rules) + " semantic rules across " + L.length + " languages", "core/grammar.py, core/validators.py"],
       ["Instruction-response pairs", "Instructions are rendered from the program's own parse tree via spec templates, so they describe the response exactly. LLM paraphrases are only kept if every name they mention exists in the code.",
         "Instruction entity precision " + fmt(minOf((l) => l.metrics.precision)) + "% in every language; generate recall " + fmt(minOf((l) => l.metrics.recall)) + " to " + fmt(maxOf((l) => l.metrics.recall)) + "%", "core/describe.py, core/quality.py"],

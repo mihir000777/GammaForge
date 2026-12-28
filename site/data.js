@@ -1038,169 +1038,169 @@ window.GF_DATA = {
     "nodes": [
      {
       "id": "start",
-      "hits": 121,
+      "hits": 65,
       "depth": 0,
       "alts": 1
      },
      {
       "id": "workflow",
-      "hits": 130,
+      "hits": 66,
       "depth": 1,
       "alts": 2
      },
      {
       "id": "workflow_body",
-      "hits": 977,
+      "hits": 473,
       "depth": 2,
       "alts": 4
      },
      {
       "id": "notify_block",
-      "hits": 147,
+      "hits": 95,
       "depth": 3,
       "alts": 2
      },
      {
       "id": "step_block",
-      "hits": 456,
+      "hits": 237,
       "depth": 3,
       "alts": 2
      },
      {
       "id": "trigger_block",
-      "hits": 127,
+      "hits": 10,
       "depth": 3,
       "alts": 2
      },
      {
       "id": "var_decl",
-      "hits": 247,
+      "hits": 131,
       "depth": 3,
       "alts": 1
      },
      {
       "id": "expr",
-      "hits": 433,
+      "hits": 225,
       "depth": 4,
       "alts": 7
      },
      {
       "id": "notify_body",
-      "hits": 308,
+      "hits": 202,
       "depth": 4,
       "alts": 5
      },
      {
       "id": "notify_channel",
-      "hits": 147,
+      "hits": 95,
       "depth": 4,
       "alts": 4
      },
      {
       "id": "step_body",
-      "hits": 662,
+      "hits": 347,
       "depth": 4,
       "alts": 6
      },
      {
       "id": "step_ref",
-      "hits": 272,
+      "hits": 7,
       "depth": 4,
       "alts": 1
      },
      {
       "id": "trigger_event",
-      "hits": 127,
+      "hits": 10,
       "depth": 4,
       "alts": 3
      },
      {
       "id": "action_stmt",
-      "hits": 264,
+      "hits": 146,
       "depth": 5,
       "alts": 2
      },
      {
       "id": "call_stmt",
-      "hits": 61,
+      "hits": 28,
       "depth": 5,
       "alts": 2
      },
      {
       "id": "condition_stmt",
-      "hits": 55,
+      "hits": 13,
       "depth": 5,
       "alts": 4
      },
      {
       "id": "func_call",
-      "hits": 7,
+      "hits": 6,
       "depth": 5,
       "alts": 2
      },
      {
       "id": "log_stmt",
-      "hits": 167,
+      "hits": 92,
       "depth": 5,
       "alts": 1
      },
      {
       "id": "message_trigger",
-      "hits": 36,
+      "hits": 2,
       "depth": 5,
       "alts": 1
      },
      {
       "id": "retry_stmt",
-      "hits": 110,
+      "hits": 61,
       "depth": 5,
       "alts": 2
      },
      {
       "id": "schedule_trigger",
-      "hits": 66,
-      "depth": 5,
-      "alts": 1
-     },
-     {
-      "id": "var_assign",
       "hits": 5,
       "depth": 5,
       "alts": 1
      },
      {
+      "id": "var_assign",
+      "hits": 7,
+      "depth": 5,
+      "alts": 1
+     },
+     {
       "id": "var_ref",
-      "hits": 37,
+      "hits": 26,
       "depth": 5,
       "alts": 1
      },
      {
       "id": "webhook_trigger",
-      "hits": 25,
+      "hits": 3,
       "depth": 5,
       "alts": 1
      },
      {
       "id": "arg_list",
-      "hits": 83,
+      "hits": 66,
       "depth": 6,
       "alts": 2
      },
      {
       "id": "condition",
-      "hits": 55,
+      "hits": 13,
       "depth": 6,
       "alts": 2
      },
      {
       "id": "else_clause",
-      "hits": 10,
+      "hits": 6,
       "depth": 6,
       "alts": 2
      },
      {
       "id": "compare_op",
-      "hits": 42,
+      "hits": 5,
       "depth": 7,
       "alts": 6
      }
@@ -1354,147 +1354,130 @@ window.GF_DATA = {
    "seeds": 8,
    "seed_example": "workflow user_onboarding {\n  var welcome_msg = \"Welcome to the platform\" ;\n  var max_retries = 3 ;\n\n  on webhook ( \"/api/hooks/user-created\" ) {\n    run send_welcome ;\n    run setup_account ;\n  }\n\n  step send_welcome {\n    action notify_team ( welcome_msg ) ;\n    log \"Welcome email sent\" ;\n  }\n\n  step setup_account {\n    action validate_input ( ) ;\n    retry 3 times {\n      action process_logs ( ) ;\n    }\n    if ( max_retries > 1 ) {\n      action cache_result ( ) ;\n    } else {\n      log \"Retries exhausted\" ;\n    }\n  }\n\n  notify slack {\n    to \"#onboarding-alerts\" ;\n    message \"New user onboarded successfully\" ;\n    on_success ;\n  }\n}",
    "grammar_lines": 55,
-   "spec_rules": 4,
+   "spec_rules": 7,
    "metrics": {
-    "pairs": 605,
-    "programs": 121,
-    "train": 540,
-    "val": 65,
-    "skeletons": 182,
-    "rejected": 61,
-    "acceptance": 66.5,
-    "coverage": 100.0,
-    "coverage_k": 97.4,
+    "pairs": 325,
+    "programs": 65,
+    "train": 290,
+    "val": 35,
+    "skeletons": 485,
+    "rejected": 420,
+    "acceptance": 13.4,
+    "coverage": 94.81,
+    "coverage_k": 90.79,
     "min_hits": 3,
     "constructs": 77,
-    "alt_coverage": 98.57,
+    "alt_coverage": 92.86,
     "precision": 100.0,
-    "recall": 98.8,
-    "jaccard": 0.2581,
-    "shapes": 121,
-    "seed_vocab": 99.0,
+    "recall": 98.4,
+    "jaccard": 0.2568,
+    "shapes": 65,
+    "seed_vocab": 97.8,
     "idiom": 100.0,
-    "distinct3": 0.2892
+    "distinct3": 0.3773
    },
    "tasks": {
-    "generate": 242,
-    "explain": 121,
-    "bugfix": 121,
-    "complete": 121
+    "generate": 130,
+    "explain": 65,
+    "bugfix": 65,
+    "complete": 65
    },
    "rejections": {
-    "unrealistic_size": 43,
-    "semantic": 18
+    "semantic": 350,
+    "unrealistic_size": 70
    },
    "bug_kinds": {
-    "missing_token": 41,
-    "keyword_typo": 28,
-    "undeclared_reference": 8,
-    "duplicate_name": 29,
-    "value_out_of_range": 15
+    "missing_token": 14,
+    "keyword_typo": 20,
+    "value_out_of_range": 9,
+    "duplicate_name": 16,
+    "undeclared_reference": 6
    },
    "constructs": {
-    "action_stmt": 264,
-    "action_stmt -> arg_list": 79,
-    "arg_list": 83,
-    "arg_list -> repeat(',' expr)": 1,
-    "call_stmt": 61,
-    "call_stmt -> arg_list": 1,
-    "compare_op": 42,
-    "compare_op -> '!='": 5,
-    "compare_op -> '<'": 5,
-    "compare_op -> '<='": 4,
-    "compare_op -> '=='": 5,
-    "compare_op -> '>'": 17,
-    "compare_op -> '>='": 6,
-    "condition": 55,
-    "condition -> compare_op": 42,
-    "condition_stmt": 55,
-    "condition_stmt -> else_clause": 10,
-    "condition_stmt -> repeat(step_body)": 37,
-    "else_clause": 10,
-    "else_clause -> repeat(step_body)": 3,
-    "expr": 433,
-    "expr -> 'false'": 43,
-    "expr -> 'true'": 47,
-    "expr -> ESCAPED_STRING": 136,
-    "expr -> FLOAT": 40,
-    "expr -> INT": 123,
-    "expr -> func_call": 7,
-    "expr -> var_ref": 37,
-    "func_call": 7,
-    "func_call -> arg_list": 3,
-    "log_stmt": 167,
-    "message_trigger": 36,
-    "notify_block": 147,
-    "notify_block -> repeat(notify_body)": 129,
-    "notify_body": 308,
-    "notify_body -> 'message'": 51,
-    "notify_body -> 'on_failure'": 62,
-    "notify_body -> 'on_success'": 64,
-    "notify_body -> 'subject'": 47,
-    "notify_body -> 'to'": 84,
-    "notify_body -> ESCAPED_STRING": 182,
-    "notify_channel": 147,
-    "notify_channel -> 'email'": 34,
-    "notify_channel -> 'pagerduty'": 38,
-    "notify_channel -> 'slack'": 52,
-    "notify_channel -> 'webhook'": 23,
-    "retry_stmt": 110,
-    "retry_stmt -> repeat(step_body)": 39,
-    "schedule_trigger": 66,
-    "start": 121,
-    "step_block": 456,
-    "step_block -> repeat(step_body)": 307,
-    "step_body": 662,
-    "step_body -> action_stmt": 264,
-    "step_body -> call_stmt": 61,
-    "step_body -> condition_stmt": 55,
-    "step_body -> log_stmt": 167,
-    "step_body -> retry_stmt": 110,
-    "step_body -> var_assign": 5,
-    "step_ref": 272,
-    "trigger_block": 127,
-    "trigger_block -> repeat(step_ref)": 119,
-    "trigger_event": 127,
-    "trigger_event -> message_trigger": 36,
-    "trigger_event -> schedule_trigger": 66,
-    "trigger_event -> webhook_trigger": 25,
-    "var_assign": 5,
-    "var_decl": 247,
-    "var_ref": 37,
-    "webhook_trigger": 25,
-    "workflow": 130,
-    "workflow -> repeat(workflow_body)": 130,
-    "workflow_body": 977,
-    "workflow_body -> notify_block": 147,
-    "workflow_body -> step_block": 456,
-    "workflow_body -> trigger_block": 127,
-    "workflow_body -> var_decl": 247
+    "action_stmt": 146,
+    "action_stmt -> arg_list": 60,
+    "arg_list": 66,
+    "arg_list -> repeat(',' expr)": 3,
+    "call_stmt": 28,
+    "call_stmt -> arg_list": 2,
+    "compare_op": 5,
+    "compare_op -> '!='": 0,
+    "compare_op -> '<'": 0,
+    "compare_op -> '<='": 0,
+    "compare_op -> '=='": 1,
+    "compare_op -> '>'": 4,
+    "compare_op -> '>='": 0,
+    "condition": 13,
+    "condition -> compare_op": 5,
+    "condition_stmt": 13,
+    "condition_stmt -> else_clause": 6,
+    "condition_stmt -> repeat(step_body)": 9,
+    "else_clause": 6,
+    "else_clause -> repeat(step_body)": 4,
+    "expr": 225,
+    "expr -> 'false'": 16,
+    "expr -> 'true'": 25,
+    "expr -> ESCAPED_STRING": 77,
+    "expr -> FLOAT": 18,
+    "expr -> INT": 57,
+    "expr -> func_call": 6,
+    "expr -> var_ref": 26,
+    "func_call": 6,
+    "func_call -> arg_list": 4,
+    "log_stmt": 92,
+    "message_trigger": 2,
+    "notify_block": 95,
+    "notify_block -> repeat(notify_body)": 81,
+    "notify_body": 202,
+    "notify_body -> 'message'": 35,
+    "notify_body -> 'on_failure'": 44,
+    "notify_body -> 'on_success'": 54,
+    "notify_body -> 'subject'": 23,
+    "notify_body -> 'to'": 46,
+    "notify_body -> ESCAPED_STRING": 104,
+    "notify_channel": 95,
+    "notify_channel -> 'email'": 31,
+    "notify_channel -> 'pagerduty'": 20,
+    "notify_channel -> 'slack'": 31,
+    "notify_channel -> 'webhook'": 13,
+    "retry_stmt": 61,
+    "retry_stmt -> repeat(step_body)": 27,
+    "schedule_trigger": 5,
+    "start": 65,
+    "step_block": 237,
+    "step_block -> repeat(step_body)": 168,
+    "step_body": 347,
+    "step_body -> action_stmt": 146,
+    "step_body -> call_stmt": 28,
+    "step_body -> condition_stmt": 13,
+    "step_body -> log_stmt": 92,
+    "step_body -> retry_stmt": 61,
+    "step_body -> var_assign": 7,
+    "step_ref": 7,
+    "trigger_block": 10,
+    "trigger_block -> repeat(step_ref)": 4,
+    "trigger_event": 10,
+    "trigger_event -> message_trigger": 2,
+    "trigger_event -> schedule_trigger": 5,
+    "trigger_event -> webhook_trigger": 3,
+    "var_assign": 7,
+    "var_decl": 131,
+    "var_ref": 26,
+    "webhook_trigger": 3,
+    "workflow": 66,
+    "workflow -> repeat(workflow_body)": 66,
+    "workflow_body": 473,
+    "workflow_body -> notify_block": 95,
+    "workflow_body -> step_block": 237,
+    "workflow_body -> trigger_block": 10,
+    "workflow_body -> var_decl": 131
    },
    "samples": [
     {
      "task": "generate",
-     "style": "beginner",
-     "instruction": "I'm new to WorkflowDSL. Could you show me how to write a workflow named `incident_responder` that defines the step `deploy_model`, which checks whether `false < 30`; logs \"Charge attempted\"; defines the step `triage`, which checks whether `false == 0.85` and if so logs \"Data fetched\"; calls `compress_logs.aggregate_page`; logs \"Evaluation done\"; retries up to 1 times: calls the action `process_logs` with `false`?",
-     "response": "workflow incident_responder {\n  step deploy_model {\n    if ( false < 30 ) {\n    }\n    log \"Charge attempted\" ;\n  }\n  step triage {\n    if ( false == 0.85 ) {\n      log \"Data fetched\" ;\n      call compress_logs . aggregate_page ( ) ;\n    }\n    log \"Evaluation done\" ;\n    retry 1 times {\n      action process_logs ( false ) ;\n    }\n  }\n}",
-     "checks": {
-      "parse": true,
-      "semantic": true,
-      "roundtrip": true,
-      "unique": true
-     },
-     "precision": 1.0,
-     "recall": 1.0,
-     "bug_kind": null,
-     "error": null,
-     "ast_depth": 9
-    },
-    {
-     "task": "generate",
-     "style": "expert",
-     "instruction": "Produce an idiomatic WorkflowDSL workflow named `deploy_validate` that defines the step `extract_step`, which checks whether `true` and if so calls `process_logs.currency`; checks whether `false >= false` and if so calls `max_retries.api_sync`; retries up to 3 times; declares the variable `log_send` = `1000`; declares the variable `dest_table` = `\"USD\"`. Code only, no commentary.",
-     "response": "workflow deploy_validate {\n  step extract_step {\n    if ( true ) {\n      call process_logs . currency ( ) ;\n    }\n    if ( false >= false ) {\n      call max_retries . api_sync ( ) ;\n      retry 3 times {\n      }\n    }\n  }\n  var log_send = 1000 ;\n  var dest_table = \"USD\" ;\n}",
+     "style": "terse",
+     "instruction": "In WorkflowDSL, write a workflow named `log_aggregator` that defines the step `profile_data`, which calls the action `cache_result`; calls the action `notify_team`; defines the step `evaluate_model`, which calls the action `cache_result` with `true`; sends a notification via pagerduty (`on_failure`, `subject` \"Timeout OK\", `message` \"Payment Processed\", `to` \"API sync complete\", `to` \"#ml-ops\" and `on_success`); defines the step `send_receipt`.",
+     "response": "workflow log_aggregator {\n  step profile_data {\n    action cache_result ( ) ;\n    action notify_team ( ) ;\n  }\n  step evaluate_model {\n    action cache_result ( true ) ;\n  }\n  notify pagerduty {\n    on_failure ;\n    subject \"Timeout OK\" ;\n    message \"Payment Processed\" ;\n    to \"API sync complete\" ;\n    to \"#ml-ops\" ;\n    on_success ;\n  }\n  step send_receipt {\n  }\n}",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -1509,9 +1492,9 @@ window.GF_DATA = {
     },
     {
      "task": "generate",
-     "style": "beginner",
-     "instruction": "As a WorkflowDSL beginner, how would I write a workflow named `deploy_validate` that defines the step `extract_step`, which checks whether `true` and if so calls `process_logs.currency`; checks whether `false >= false` and if so calls `max_retries.api_sync`; retries up to 3 times; declares the variable `log_send` = `1000`; declares the variable `dest_table` = `\"USD\"`?",
-     "response": "workflow deploy_validate {\n  step extract_step {\n    if ( true ) {\n      call process_logs . currency ( ) ;\n    }\n    if ( false >= false ) {\n      call max_retries . api_sync ( ) ;\n      retry 3 times {\n      }\n    }\n  }\n  var log_send = 1000 ;\n  var dest_table = \"USD\" ;\n}",
+     "style": "terse",
+     "instruction": "In WorkflowDSL, write a workflow named `data_quality_check` that declares the variable `dataset` = `\"orders\"`; declares the variable `payment_service` = `500`; declares the variable `retention_days` = `0`; defines the step `filter_rows`, which retries up to 10 times: calls `model_name.dest_store`; calls the action `threshold` with `0.85`; logs \"Welcome email sent\"; declares the variable `check_store` = `0.85`.",
+     "response": "workflow data_quality_check {\n  var dataset = \"orders\" ;\n  var payment_service = 500 ;\n  var retention_days = 0 ;\n  step filter_rows {\n    retry 10 times {\n      call model_name . dest_store ( ) ;\n    }\n    action threshold ( 0.85 ) ;\n    log \"Welcome email sent\" ;\n  }\n  var check_store = 0.85 ;\n}",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -1527,8 +1510,8 @@ window.GF_DATA = {
     {
      "task": "generate",
      "style": "detailed",
-     "instruction": "Implement a WorkflowDSL workflow. Requirements:\n- Defines the step `collect_logs`, which logs \"Training started\"; checks whether `true`\n- Declares the variable `dest_store` = `\"0 4 * * 1\"`\n- Is triggered by the schedule \"30 6 * * *\" and then runs the steps `validate_payment`\n- Declares the variable `resolve_retention` = `false`\n- Defines the step `archive_logs`, which calls the action `aggregate_counts`; calls the action `notify_team`",
-     "response": "workflow api_sync {\n  step collect_logs {\n    log \"Training started\" ;\n    if ( true ) {\n    }\n  }\n  var dest_store = \"0 4 * * 1\" ;\n  on schedule ( \"30 6 * * *\" ) {\n    run validate_payment ;\n  }\n  var resolve_retention = false ;\n  step archive_logs {\n    action aggregate_counts ( ) ;\n    action notify_team ( ) ;\n  }\n}",
+     "instruction": "Write a WorkflowDSL workflow that meets the following requirements:\n- Declares the variable `table_name` = `30`\n- Defines the step `paginate_source`, which retries up to 2 times; calls the action `process_logs` with `0.85`; calls the action `cache_result`; logs \"#incident-response\"; checks whether `table_name > \"Welcome email sent\"` and if so calls `daily_etl.user_onboarding` with `\"USD\"`",
+     "response": "workflow payment_processor {\n  var table_name = 30 ;\n  step paginate_source {\n    retry 2 times {\n    }\n    action process_logs ( 0.85 ) ;\n    action cache_result ( ) ;\n    log \"#incident-response\" ;\n    if ( table_name > \"Welcome email sent\" ) {\n      call daily_etl . user_onboarding ( \"USD\" ) ;\n    }\n  }\n}",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -1536,84 +1519,67 @@ window.GF_DATA = {
       "unique": true
      },
      "precision": 1.0,
-     "recall": 0.909,
+     "recall": 0.923,
      "bug_kind": null,
      "error": null,
-     "ast_depth": 7
-    },
-    {
-     "task": "explain",
-     "style": "explain",
-     "instruction": "Describe the behaviour of the following WorkflowDSL workflow.\n```\nworkflow extract_step {\n  step send_receipt {\n    log \"Profiling done\" ;\n    retry 6 times {\n    }\n    action write_output ( ) ;\n    log \"Logs collected\" ;\n    action notify_team ( 30 ) ;\n    if ( 1 > 1 ) {\n      action validate_input ( ) ;\n    }\n  }\n  var log_aggregator = \"https://api.partner.com/v2/data\" ;\n}\n```",
-     "response": "This WorkflowDSL code is a workflow named `extract_step` that defines the step `send_receipt`, which logs \"Profiling done\"; retries up to 6 times; calls the action `write_output`; logs \"Logs collected\"; calls the action `notify_team` with `30`; checks whether `1 > 1` and if so calls the action `validate_input`; declares the variable `log_aggregator` = `\"https://api.partner.com/v2/data\"`.\n\nStep by step:\n- Defines the step `send_receipt`, which logs \"Profiling done\"; retries up to 6 times; calls the action `write_output`; logs \"Logs collected\"; calls the action `notify_team` with `30`; checks whether `1 > 1` and if so calls the action `validate_input`\n- Declares the variable `log_aggregator` = `\"https://api.partner.com/v2/data\"`",
-     "checks": {
-      "parse": true,
-      "semantic": true,
-      "roundtrip": true,
-      "unique": true
-     },
-     "precision": 1.0,
-     "recall": 1.0,
-     "bug_kind": null,
-     "error": null,
-     "ast_depth": 7
-    },
-    {
-     "task": "explain",
-     "style": "explain",
-     "instruction": "Describe the behaviour of the following WorkflowDSL workflow.\n```\nworkflow api_sync {\n  var log_bucket = \"analytics_orders\" ;\n  step validate_payment {\n    log \"Load complete\" ;\n    action fetch_records ( ) ;\n  }\n  on schedule ( \"0 4 * * 1\" ) {\n    run transform_step ;\n    run archive_logs ;\n    run send_receipt ;\n    run check_nulls ;\n  }\n  var dest_table = 0 ;\n}\n```",
-     "response": "This WorkflowDSL code is a workflow named `api_sync` that declares the variable `log_bucket` = `\"analytics_orders\"`; defines the step `validate_payment`, which logs \"Load complete\"; calls the action `fetch_records`; is triggered by the schedule \"0 4 * * 1\" and then runs the steps `transform_step`, `archive_logs`, `send_receipt` and `check_nulls`; declares the variable `dest_table` = `0`.\n\nStep by step:\n- Declares the variable `log_bucket` = `\"analytics_orders\"`\n- Defines the step `validate_payment`, which logs \"Load complete\"; calls the action `fetch_records`\n- Is triggered by the schedule \"0 4 * * 1\" and then runs the steps `transform_step`, `archive_logs`, `send_receipt` and `check_nulls`\n- Declares the variable `dest_table` = `0`",
-     "checks": {
-      "parse": true,
-      "semantic": true,
-      "roundtrip": true,
-      "unique": true
-     },
-     "precision": 1.0,
-     "recall": 1.0,
-     "bug_kind": null,
-     "error": null,
-     "ast_depth": 5
-    },
-    {
-     "task": "bugfix",
-     "style": "keyword_typo",
-     "instruction": "This WorkflowDSL workflow is rejected with the error \"No terminal matches 'u' in the current parser context, at line 10 col 5\". Fix it and return the corrected code.\n```\nworkflow api_sync {\n  var log_bucket = \"analytics_orders\" ;\n  step validate_payment {\n    log \"Load complete\" ;\n    action fetch_records ( ) ;\n  }\n  on schedule ( \"0 4 * * 1\" ) {\n    run transform_step ;\n    run archive_logs ;\n    urn send_receipt ;\n    run check_nulls ;\n  }\n  var dest_table = 0 ;\n}\n```",
-     "response": "workflow api_sync {\n  var log_bucket = \"analytics_orders\" ;\n  step validate_payment {\n    log \"Load complete\" ;\n    action fetch_records ( ) ;\n  }\n  on schedule ( \"0 4 * * 1\" ) {\n    run transform_step ;\n    run archive_logs ;\n    run send_receipt ;\n    run check_nulls ;\n  }\n  var dest_table = 0 ;\n}",
-     "checks": {
-      "parse": true,
-      "semantic": true,
-      "roundtrip": true,
-      "unique": true
-     },
-     "precision": 1.0,
-     "recall": 1.0,
-     "bug_kind": "keyword_typo",
-     "error": "No terminal matches 'u' in the current parser context, at line 10 col 5",
-     "ast_depth": 5
-    },
-    {
-     "task": "bugfix",
-     "style": "value_out_of_range",
-     "instruction": "Find and fix the bug in this WorkflowDSL workflow. Return the corrected code.\n```\nworkflow data_quality_check {\n  var fetch_records = \"prod-logs-2026\" ;\n  step data_quality_check {\n    action emit_event ( ) ;\n    action transform_payload ( 5 ) ;\n    log \"alert.fired\" ;\n    log \"Retries exhausted\" ;\n    if ( 100 > 10 ) {\n      action filter_rows ( true ) ;\n    }\n    else {\n      retry 16 times {\n      }\n    }\n  }\n}\n```",
-     "response": "workflow data_quality_check {\n  var fetch_records = \"prod-logs-2026\" ;\n  step data_quality_check {\n    action emit_event ( ) ;\n    action transform_payload ( 5 ) ;\n    log \"alert.fired\" ;\n    log \"Retries exhausted\" ;\n    if ( 100 > 10 ) {\n      action filter_rows ( true ) ;\n    }\n    else {\n      retry 2 times {\n      }\n    }\n  }\n}",
-     "checks": {
-      "parse": true,
-      "semantic": true,
-      "roundtrip": true,
-      "unique": true
-     },
-     "precision": 1.0,
-     "recall": 1.0,
-     "bug_kind": "value_out_of_range",
-     "error": "[value_range] retry_stmt value 16.0 out of range [1, 10]",
      "ast_depth": 9
+    },
+    {
+     "task": "generate",
+     "style": "terse",
+     "instruction": "In WorkflowDSL, write a workflow named `log_aggregator` that declares the variable `welcome_msg` = `\"Welcome to the platform\"`; declares the variable `processor_store` = `\"customer_events\"`; declares the variable `timeout_secs` = `30`; defines the step `send_welcome`, which retries up to 9 times: retries up to 7 times; defines the step `validate_payment`, which calls the action `transform_payload` with `timeout_secs`; declares the variable `dataset` = `\"fraud_detector_v2\"`.",
+     "response": "workflow log_aggregator {\n  var welcome_msg = \"Welcome to the platform\" ;\n  var processor_store = \"customer_events\" ;\n  var timeout_secs = 30 ;\n  step send_welcome {\n    retry 9 times {\n      retry 7 times {\n      }\n    }\n  }\n  step validate_payment {\n    action transform_payload ( timeout_secs ) ;\n  }\n  var dataset = \"fraud_detector_v2\" ;\n}",
+     "checks": {
+      "parse": true,
+      "semantic": true,
+      "roundtrip": true,
+      "unique": true
+     },
+     "precision": 1.0,
+     "recall": 1.0,
+     "bug_kind": null,
+     "error": null,
+     "ast_depth": 8
+    },
+    {
+     "task": "explain",
+     "style": "explain",
+     "instruction": "Explain what this WorkflowDSL code does:\n```\nworkflow daily_etl {\n  var welcome_msg = 1 ;\n  step setup_account {\n    action compute_hash ( true , true ) ;\n  }\n  step api_name {\n    if ( 30 > welcome_msg ) {\n      call data_quality_check . fetch_data ( ) ;\n    }\n  }\n  step fetch_data {\n    retry 1 times {\n      check_counts = true ;\n    }\n    action retention_msg ( welcome_msg ) ;\n  }\n}\n```",
+     "response": "This WorkflowDSL code is a workflow named `daily_etl` that declares the variable `welcome_msg` = `1`; defines the step `setup_account`, which calls the action `compute_hash` with `true, true`; defines the step `api_name`, which checks whether `30 > welcome_msg` and if so calls `data_quality_check.fetch_data`; defines the step `fetch_data`, which retries up to 1 times: sets `check_counts` to `true`; calls the action `retention_msg` with `welcome_msg`.\n\nStep by step:\n- Declares the variable `welcome_msg` = `1`\n- Defines the step `setup_account`, which calls the action `compute_hash` with `true, true`\n- Defines the step `api_name`, which checks whether `30 > welcome_msg` and if so calls `data_quality_check.fetch_data`\n- Defines the step `fetch_data`, which retries up to 1 times: sets `check_counts` to `true`; calls the action `retention_msg` with `welcome_msg`",
+     "checks": {
+      "parse": true,
+      "semantic": true,
+      "roundtrip": true,
+      "unique": true
+     },
+     "precision": 1.0,
+     "recall": 1.0,
+     "bug_kind": null,
+     "error": null,
+     "ast_depth": 8
+    },
+    {
+     "task": "explain",
+     "style": "explain",
+     "instruction": "Describe the behaviour of the following WorkflowDSL workflow.\n```\nworkflow user_onboarding {\n  step escalate {\n    action triage_records ( ) ;\n    action store_event ( ) ;\n  }\n  step send_welcome {\n    call notify_team . extract_event ( ) ;\n    log \"Fetched page\" ;\n    action validate_input ( ) ;\n    log \"Timeout OK\" ;\n    action cache_result ( false ) ;\n    log \"Charge attempted\" ;\n  }\n  var model_name = 30 ;\n}\n```",
+     "response": "This WorkflowDSL code is a workflow named `user_onboarding` that defines the step `escalate`, which calls the action `triage_records`; calls the action `store_event`; defines the step `send_welcome`, which calls `notify_team.extract_event`; logs \"Fetched page\"; calls the action `validate_input`; logs \"Timeout OK\"; calls the action `cache_result` with `false`; logs \"Charge attempted\"; declares the variable `model_name` = `30`.\n\nStep by step:\n- Defines the step `escalate`, which calls the action `triage_records`; calls the action `store_event`\n- Defines the step `send_welcome`, which calls `notify_team.extract_event`; logs \"Fetched page\"; calls the action `validate_input`; logs \"Timeout OK\"; calls the action `cache_result` with `false`; logs \"Charge attempted\"\n- Declares the variable `model_name` = `30`",
+     "checks": {
+      "parse": true,
+      "semantic": true,
+      "roundtrip": true,
+      "unique": true
+     },
+     "precision": 1.0,
+     "recall": 1.0,
+     "bug_kind": null,
+     "error": null,
+     "ast_depth": 7
     },
     {
      "task": "bugfix",
      "style": "duplicate_name",
-     "instruction": "Find and fix the bug in this WorkflowDSL workflow. Return the corrected code.\n```\nworkflow api_sync {\n  notify email {\n    message \"API sync complete\" ;\n    on_success ;\n  }\n  step transform_step {\n    log \"Triage complete\" ;\n    log \"Training started\" ;\n    action notify_team ( ) ;\n  }\n  step transform_step {\n    log \"*/15 * * * *\" ;\n  }\n  notify slack {\n    on_success ;\n  }\n  var currency = 7 ;\n  step train_model {\n    log \"Evaluation done\" ;\n  }\n}\n```",
-     "response": "workflow api_sync {\n  notify email {\n    message \"API sync complete\" ;\n    on_success ;\n  }\n  step profile_data {\n    log \"Triage complete\" ;\n    log \"Training started\" ;\n    action notify_team ( ) ;\n  }\n  step transform_step {\n    log \"*/15 * * * *\" ;\n  }\n  notify slack {\n    on_success ;\n  }\n  var currency = 7 ;\n  step train_model {\n    log \"Evaluation done\" ;\n  }\n}",
+     "instruction": "Find and fix the bug in this WorkflowDSL workflow. Return the corrected code.\n```\nworkflow user_onboarding {\n  step escalate {\n    action triage_records ( ) ;\n    action store_event ( ) ;\n  }\n  step escalate {\n    call notify_team . extract_event ( ) ;\n    log \"Fetched page\" ;\n    action validate_input ( ) ;\n    log \"Timeout OK\" ;\n    action cache_result ( false ) ;\n    log \"Charge attempted\" ;\n  }\n  var model_name = 30 ;\n}\n```",
+     "response": "workflow user_onboarding {\n  step escalate {\n    action triage_records ( ) ;\n    action store_event ( ) ;\n  }\n  step send_welcome {\n    call notify_team . extract_event ( ) ;\n    log \"Fetched page\" ;\n    action validate_input ( ) ;\n    log \"Timeout OK\" ;\n    action cache_result ( false ) ;\n    log \"Charge attempted\" ;\n  }\n  var model_name = 30 ;\n}",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -1621,16 +1587,50 @@ window.GF_DATA = {
       "unique": true
      },
      "precision": 1.0,
-     "recall": 0.917,
+     "recall": 0.929,
      "bug_kind": "duplicate_name",
-     "error": "[unique_names] Duplicate step_block name: 'transform_step'",
-     "ast_depth": 5
+     "error": "[unique_names] Duplicate step_block name: 'escalate'",
+     "ast_depth": 7
+    },
+    {
+     "task": "bugfix",
+     "style": "missing_token",
+     "instruction": "This WorkflowDSL workflow is rejected with the error \"No terminal matches '}' in the current parser context, at line 10 col 30\". Fix it and return the corrected code.\n```\nworkflow data_quality_check {\n  var dataset = \"orders\" ;\n  var payment_service = 500 ;\n  var retention_days = 0 ;\n  step filter_rows {\n    retry 10 times {\n      call model_name . dest_store ( ) ;\n    }\n    action threshold ( 0.85 ) ;\n    log \"Welcome email sent\" }\n    var check_store = 0.85 ;\n  }\n```",
+     "response": "workflow data_quality_check {\n  var dataset = \"orders\" ;\n  var payment_service = 500 ;\n  var retention_days = 0 ;\n  step filter_rows {\n    retry 10 times {\n      call model_name . dest_store ( ) ;\n    }\n    action threshold ( 0.85 ) ;\n    log \"Welcome email sent\" ;\n  }\n  var check_store = 0.85 ;\n}",
+     "checks": {
+      "parse": true,
+      "semantic": true,
+      "roundtrip": true,
+      "unique": true
+     },
+     "precision": 1.0,
+     "recall": 1.0,
+     "bug_kind": "missing_token",
+     "error": "No terminal matches '}' in the current parser context, at line 10 col 30",
+     "ast_depth": 7
+    },
+    {
+     "task": "bugfix",
+     "style": "value_out_of_range",
+     "instruction": "Find and fix the bug in this WorkflowDSL workflow. Return the corrected code.\n```\nworkflow cache_result {\n  step check_counts {\n    log \"Data fetched\" ;\n    retry 3 times {\n    }\n  }\n  step transform_step {\n    retry 51 times {\n      log \"Profiling done\" ;\n    }\n  }\n  notify email {\n    on_success ;\n    subject \"Payment Processed\" ;\n    on_failure ;\n    message \"Payment pipeline failure\" ;\n    to \"data-team@company.com\" ;\n  }\n  var currency = 10 ;\n  var aggregate_page = 3 ;\n}\n```",
+     "response": "workflow cache_result {\n  step check_counts {\n    log \"Data fetched\" ;\n    retry 3 times {\n    }\n  }\n  step transform_step {\n    retry 4 times {\n      log \"Profiling done\" ;\n    }\n  }\n  notify email {\n    on_success ;\n    subject \"Payment Processed\" ;\n    on_failure ;\n    message \"Payment pipeline failure\" ;\n    to \"data-team@company.com\" ;\n  }\n  var currency = 10 ;\n  var aggregate_page = 3 ;\n}",
+     "checks": {
+      "parse": true,
+      "semantic": true,
+      "roundtrip": true,
+      "unique": true
+     },
+     "precision": 1.0,
+     "recall": 0.923,
+     "bug_kind": "value_out_of_range",
+     "error": "[value_range] retry_stmt value 51.0 out of range [1, 10]",
+     "ast_depth": 7
     },
     {
      "task": "complete",
      "style": "complete",
-     "instruction": "Complete the following WorkflowDSL workflow so that it is a workflow named `api_sync` that defines the step `upsert_dest`, which checks whether `false` and if so otherwise; logs \"Training started\"; calls the action `retention_days`; is triggered by the schedule \"0 4 * * 1\" and then runs the steps `load_step`, `emit_event`, `records_data`, `escalate`, `setup_account` and `compress_logs`.\n```\nworkflow api_sync {\n  step upsert_dest {\n    if ( false ) {\n    }\n    else {\n    }\n    log \"Training started\" ;\n    action retention_days ( ) ;\n  }\n```",
-     "response": "workflow api_sync {\n  step upsert_dest {\n    if ( false ) {\n    }\n    else {\n    }\n    log \"Training started\" ;\n    action retention_days ( ) ;\n  }\n  on schedule ( \"0 4 * * 1\" ) {\n    run load_step ;\n    run emit_event ;\n    run records_data ;\n    run escalate ;\n    run setup_account ;\n    run compress_logs ;\n  }\n}",
+     "instruction": "Complete the following WorkflowDSL workflow so that it is a workflow named `data_quality_check` that declares the variable `dataset` = `\"orders\"`; declares the variable `payment_service` = `500`; declares the variable `retention_days` = `0`; defines the step `filter_rows`, which retries up to 10 times: calls `model_name.dest_store`; calls the action `threshold` with `0.85`; logs \"Welcome email sent\"; declares the variable `check_store` = `0.85`.\n```\nworkflow data_quality_check {\n  var dataset = \"orders\" ;\n  var payment_service = 500 ;\n  var retention_days = 0 ;\n```",
+     "response": "workflow data_quality_check {\n  var dataset = \"orders\" ;\n  var payment_service = 500 ;\n  var retention_days = 0 ;\n  step filter_rows {\n    retry 10 times {\n      call model_name . dest_store ( ) ;\n    }\n    action threshold ( 0.85 ) ;\n    log \"Welcome email sent\" ;\n  }\n  var check_store = 0.85 ;\n}",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -1646,8 +1646,8 @@ window.GF_DATA = {
     {
      "task": "complete",
      "style": "complete",
-     "instruction": "Complete the following WorkflowDSL workflow so that it is a workflow named `ml_pipeline` that is triggered by the schedule \"0 4 * * 1\" and then runs the steps `escalate_log`; sends a notification via slack (`on_failure`, `on_failure`, `on_success`, `on_success` and `message` \"Payment Processed\"); declares the variable `escalation_wait` = `\"customer_events\"`; defines the step `train_model`, which logs \"Charge attempted\"; calls the action `validate_input` with `false`; calls the action `validate_input`.\n```\nworkflow ml_pipeline {\n  on schedule ( \"0 4 * * 1\" ) {\n    run escalate_log ;\n  }\n  notify slack {\n    on_failure ;\n    on_failure ;\n```",
-     "response": "workflow ml_pipeline {\n  on schedule ( \"0 4 * * 1\" ) {\n    run escalate_log ;\n  }\n  notify slack {\n    on_failure ;\n    on_failure ;\n    on_success ;\n    on_success ;\n    message \"Payment Processed\" ;\n  }\n  var escalation_wait = \"customer_events\" ;\n  step train_model {\n    log \"Charge attempted\" ;\n    action validate_input ( false ) ;\n    action validate_input ( ) ;\n  }\n}",
+     "instruction": "Complete the following WorkflowDSL workflow so that it is a workflow named `user_extract` that declares the variable `timeout_secs` = `\"critical\"`; defines the step `fetch_table`, which calls the action `card_notify` with `true`; checks whether `timeout_secs == timeout_secs` and if so sets `log_bucket` to `5`; defines the step `archive_logs`, which checks whether `1` and if so calls the action `batch_size`; otherwise calls the action `emit_event`; sets `table_name` to `7`.\n```\nworkflow user_extract {\n  var timeout_secs = \"critical\" ;\n  step fetch_table {\n    action card_notify ( true ) ;\n    if ( timeout_secs == timeout_secs ) {\n      log_bucket = 5 ;\n    }\n  }\n  step archive_logs {\n    if ( 1 ) {\n      action batch_size ( ) ;\n```",
+     "response": "workflow user_extract {\n  var timeout_secs = \"critical\" ;\n  step fetch_table {\n    action card_notify ( true ) ;\n    if ( timeout_secs == timeout_secs ) {\n      log_bucket = 5 ;\n    }\n  }\n  step archive_logs {\n    if ( 1 ) {\n      action batch_size ( ) ;\n    }\n    else {\n      action emit_event ( ) ;\n      table_name = 7 ;\n    }\n  }\n}",
      "checks": {
       "parse": true,
       "semantic": true,
@@ -1658,7 +1658,7 @@ window.GF_DATA = {
      "recall": 1.0,
      "bug_kind": null,
      "error": null,
-     "ast_depth": 7
+     "ast_depth": 9
     }
    ]
   },
