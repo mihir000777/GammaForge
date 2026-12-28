@@ -11,6 +11,11 @@ Supported rule types:
   - type_check
   - value_range
   - required_child
+  - references_defined  (every used name is defined somewhere, in any order)
+  - forbid_pattern
+
+A spec that uses any other rule type is rejected with a ValueError when the
+validator is created, so a typo can never silently switch a check off.
 """
 from __future__ import annotations
 
@@ -28,9 +33,25 @@ class SemanticValidator:
     Returns a list of error strings; empty list = all checks passed.
     """
 
+    RULE_TYPES = {
+        "declared_before_use",
+        "unique_names",
+        "type_check",
+        "value_range",
+        "required_child",
+        "references_defined",
+        "forbid_pattern",
+    }
+
     def __init__(self, spec_path: Path) -> None:
         self._spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
         self._rules: list[dict] = self._spec.get("semantic_rules", [])
+        unknown = sorted({str(r.get("type", "")) for r in self._rules} - self.RULE_TYPES)
+        if unknown:
+            raise ValueError(
+                f"{spec_path}: unknown semantic rule type(s): {', '.join(map(repr, unknown))}. "
+                f"Supported types: {', '.join(sorted(self.RULE_TYPES))}"
+            )
         self.description: str = self._spec.get("description", "")
         self.dsl_name: str = self._spec.get("name", spec_path.parent.name)
 
@@ -54,9 +75,10 @@ class SemanticValidator:
                     errors.extend(self._check_value_range(tree, rule))
                 elif rtype == "required_child":
                     errors.extend(self._check_required_child(tree, rule))
+                elif rtype == "references_defined":
+                    errors.extend(self._check_references_defined(tree, rule))
                 elif rtype == "forbid_pattern":
                     errors.extend(self._check_forbid_pattern(tree, rule))
-                # Unknown rule types are silently skipped
             except Exception as exc:  # noqa: BLE001
                 errors.append(f"[validator-error] {rtype}: {exc}")
         return errors
@@ -185,6 +207,28 @@ class SemanticValidator:
                     errors.append(
                         f"[required_child] '{parent_node}' must contain "
                         f"at least one '{child_node}'"
+                    )
+        return errors
+
+    def _check_references_defined(self, tree: lark.Tree, rule: dict) -> list[str]:
+        """
+        Every name used in a 'use_node' must be defined by a 'define_node'
+        somewhere in the program (document order does not matter).
+        """
+        define_node: str = rule["define_node"]
+        use_node: str = rule["use_node"]
+        field: str = rule.get("field", "name")
+
+        defined = {self._get_field(t, field) for t in tree.find_data(define_node)}
+        errors: list[str] = []
+
+        for subtree in tree.iter_subtrees_topdown():
+            if subtree.data == use_node:
+                name = self._get_field(subtree, field)
+                if name and name not in defined:
+                    errors.append(
+                        f"[references_defined] '{name}' in '{use_node}' "
+                        f"is never defined by a '{define_node}'"
                     )
         return errors
 

@@ -84,3 +84,33 @@ def test_spec_declare_rules_nonempty(validator):
 
 def test_dsl_name_set(validator):
     assert validator.dsl_name == "workflow_dsl"
+
+
+def test_references_defined_catches_missing_step(loader, tmp_path):
+    # Own rule list, so the check does not depend on the shipped spec
+    spec = tmp_path / "spec.yaml"
+    spec.write_text(
+        "name: workflow_dsl\n"
+        "semantic_rules:\n"
+        "  - type: references_defined\n"
+        "    define_node: step_block\n"
+        "    use_node: step_ref\n"
+        "    field: NAME\n",
+        encoding="utf-8",
+    )
+    v = SemanticValidator(spec)
+    bad = 'workflow w { on schedule ( "x" ) { run ghost ; } step a { log "ok" ; } }'
+    good = bad.replace("run ghost", "run a")   # used before it is defined: still fine
+    errors = v.validate(loader.parser().parse(bad), bad)
+    assert errors == ["[references_defined] 'ghost' in 'step_ref' is never defined by a 'step_block'"]
+    assert v.validate(loader.parser().parse(good), good) == []
+
+
+def test_unknown_rule_type_raises(tmp_path):
+    spec = tmp_path / "spec.yaml"
+    spec.write_text(
+        "name: x\nsemantic_rules:\n  - type: uniqe_names\n    node: step_block\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="uniqe_names"):
+        SemanticValidator(spec)
