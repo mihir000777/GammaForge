@@ -33,6 +33,13 @@ class CoverageTracker:
     def hit_count(self, alt_key: str) -> int:
         return self._hits.get(alt_key, 0)
 
+    def snapshot(self) -> dict[str, int]:
+        return dict(self._hits)
+
+    def restore(self, hits: dict[str, int]) -> None:
+        """Undo every hit recorded since `hits` was taken with snapshot()."""
+        self._hits = dict(hits)
+
     # ------------------------------------------------------------------
     # Reporting
     # ------------------------------------------------------------------

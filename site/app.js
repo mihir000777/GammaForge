@@ -65,7 +65,7 @@
   const stats = [
     [totalPairs, "", "verified instruction-response pairs across " + L.length + " languages"],
     [minOf((l) => l.metrics.precision), "%", "of names in every instruction exist in its response"],
-    [minOf((l) => l.metrics.coverage), "%+", "grammar construct coverage, measured on shipped data"],
+    [minOf((l) => l.metrics.coverage), minOf((l) => l.metrics.coverage) < 100 ? "%+" : "%", "grammar construct coverage, measured on shipped data"],
     [0, "", "lines of proprietary production code used"],
   ];
   $("stats").innerHTML = stats.map((s, i) => '<div class="stat" style="--i:' + i + '"><b data-to="' + s[0] + '" data-suf="' + s[1] + '">' +
@@ -197,7 +197,7 @@
       ["Instruction-response pairs", "Instructions are rendered from the program's own parse tree via spec templates, so they describe the response exactly. LLM paraphrases are only kept if every name they mention exists in the code.",
         "Instruction entity precision " + fmt(minOf((l) => l.metrics.precision)) + "% in every language; generate recall " + fmt(minOf((l) => l.metrics.recall)) + " to " + fmt(maxOf((l) => l.metrics.recall)) + "%", "core/describe.py, core/quality.py"],
       ["Complete grammar-scope coverage", "Each accepted parse tree is matched back to the exact grammar alternatives it used. Sampling repeats, boosting deficits, until every construct has at least 3 accepted examples.",
-        "Construct coverage " + fmt(minOf((l) => l.metrics.coverage)) + " to 100%; constructs with 3+ examples " + fmt(minOf((l) => l.metrics.coverage_k)) + " to " + fmt(maxOf((l) => l.metrics.coverage_k)) + "%", "core/altmatch.py, pipeline.py"],
+        "Construct coverage " + (minOf((l) => l.metrics.coverage) < 100 ? fmt(minOf((l) => l.metrics.coverage)) + " to 100%" : "100% in every language") + "; constructs with 3+ examples " + fmt(minOf((l) => l.metrics.coverage_k)) + " to " + fmt(maxOf((l) => l.metrics.coverage_k)) + "%", "core/altmatch.py, pipeline.py"],
       ["Reference-parser verification", "Every response is parsed by the reference grammar, validated against the spec and token round-tripped before export. " + rejTotal + " candidate programs were rejected in these runs.",
         Object.entries(allRej).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k.replace(/_/g, " ") + " " + v).join(", ") +
         (D.ollama ? ". Local LLM run (Ollama, 0.5B model): " + ((D.ollama.rejections.syntax || 0) + (D.ollama.rejections.semantic || 0)) + " broken rewrites caught" : ""), "pipeline.py"],
@@ -236,7 +236,7 @@
   /* ---------------- Limits ---------------- */
   const cobol = L.find((l) => l.id === "cobol_dsl");
   $("limits").innerHTML = [
-    ["Context-free sampling", "Sampling cannot see types, so the verifier rejects many COBOL candidates" + (cobol ? " (" + fmt(100 - cobol.metrics.acceptance) + "% here)" : "") + ". The LLM backend repairs them using the error message."],
+    ["Sampling knows only the spec's hints", "It has no real type system, so the verifier still rejects some COBOL candidates" + (cobol ? " (" + fmt(100 - cobol.metrics.acceptance) + "% here)" : "") + ". The LLM backend repairs them using the error message."],
     ["Semantics need a spec", "Realism is only as strong as the semantic rules. QueryDSL has no schema, so table and column pairings stay plausible rather than consistent."],
     ["No fine-tune in the box", "The dataset is fine-tuning ready, but LoRA training itself is a next step. A real local-model eval is planned; no eval results are claimed yet."],
   ].map((x) => '<div class="limit"><strong>' + x[0] + "</strong><p>" + x[1] + "</p></div>").join("");

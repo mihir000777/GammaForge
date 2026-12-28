@@ -304,6 +304,8 @@ class Pipeline:
             lexicon=self._lexicon,
             spec_unique_rules=v.spec_unique_rules(),
             spec_required_children=v.spec_required_children(),
+            spec_reference_rules=v.spec_reference_rules(),
+            spec_forbidden_patterns=v.spec_forbidden_patterns(),
             record_hits=False,          # coverage is counted on ACCEPTED programs only
             min_hits=cfg.min_hits,
             alt_prior=self._alt_prior,

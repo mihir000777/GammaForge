@@ -10,6 +10,8 @@ Key design decisions (per approved plan):
 4. Symbol-table awareness: spec.yaml declare/use nodes reuse declared names so that
    declared_before_use validators pass without LLM enrichment step.
 5. Tokens are joined with spaces. Grammars must include %ignore WS.
+6. references_defined / forbid_pattern hints from spec.yaml: references are pointed at
+   names the program really defines, and a node matching a forbidden pattern is re-derived.
 """
 from __future__ import annotations
 
@@ -83,6 +85,18 @@ class SymbolTable:
         self._counters.clear()
 
 
+class _NameToken(str):
+    """An identifier token that defines, or refers to, a name owned by `node`."""
+    node: str
+    is_ref: bool
+
+    @classmethod
+    def make(cls, text: str, node: str, is_ref: bool) -> "_NameToken":
+        tok = cls(text)
+        tok.node, tok.is_ref = node, is_ref
+        return tok
+
+
 def _pick_ident(idx: int) -> str:
     return _IDENT_BANK[idx % len(_IDENT_BANK)]
 
@@ -125,7 +139,16 @@ class CoverageSampler:
         boost_fn: Any = None,
         ctx_prior: dict[tuple[str, str], float] | None = None,
         rep_mean: dict[tuple[str, str], float] | None = None,
+        spec_reference_rules: dict[str, str] | None = None,
+        spec_forbidden_patterns: dict[str, list[str]] | None = None,
     ) -> None:
+        # spec_reference_rules: use_node -> define_node (references_defined)
+        # spec_forbidden_patterns: node -> regexes its text must not match (forbid_pattern)
+        self._references = spec_reference_rules or {}
+        self._in_retry = False
+        self._define_nodes = set(self._references.values())
+        self._forbidden = {node: [re.compile(rx) for rx in rxs]
+                           for node, rxs in (spec_forbidden_patterns or {}).items()}
         # ctx_prior: parent-annotated PCFG ((parent_rule, 'rule:idx') -> prob)
         # rep_mean: mean repetition length per (parent_rule, item_rule), learned from seeds
         self._ctx_prior = ctx_prior or {}
@@ -167,7 +190,7 @@ class CoverageSampler:
         self._used_names = set()
         self._rule_counts = {}
         self._pending_decl = []
-        tokens = self._derive(NonTerminal("start"), depth=0)
+        tokens = self._resolve_references(self._derive(NonTerminal("start"), depth=0))
         return " ".join(t for t in tokens if t)
 
     def sample_batch(self, n: int) -> list[str]:
@@ -240,8 +263,59 @@ class CoverageSampler:
                 cost = max(cost, self._min_heights.get(sym.name, 10_000))
         return cost
 
+    def _resolve_references(self, tokens: list[str]) -> list[str]:
+        """Point every reference at a name the finished program defines. Done last, because
+        a reference may come before its definition. Names are not repeated until all are used."""
+        if not self._references:
+            return tokens
+        defined: dict[str, list[str]] = {}
+        for t in tokens:
+            if isinstance(t, _NameToken) and not t.is_ref:
+                defined.setdefault(t.node, []).append(str(t))
+        pools: dict[str, list[str]] = {}
+        out: list[str] = []
+        for t in tokens:
+            if isinstance(t, _NameToken) and t.is_ref and defined.get(t.node):
+                if not pools.get(t.node):
+                    pools[t.node] = random.sample(defined[t.node], len(defined[t.node]))
+                t = pools[t.node].pop()
+            out.append(t)
+        return out
+
+    def _derive_allowed(self, symbol: NonTerminal, depth: int, ctx: str | None,
+                        counter: dict | None) -> list[str]:
+        """Derive a node that has forbid_pattern rules, retrying a few times while its text
+        matches one. A discarded try leaves no trace in the symbol table or the counters.
+
+        Near the depth limit only the cheapest alternatives are picked, so every try would
+        fail the same way: retries get just enough depth back to choose freely. That is
+        not done again inside such a retry, so derivation still terminates."""
+        attempts = 1 if self._in_retry else 8
+        retry_depth = min(depth, max(0, self._max_depth - 1 - self._min_heights.get(symbol.name, 0)))
+        for attempt in range(attempts):
+            declared = {k: list(v) for k, v in self._sym_table.declared.items()}
+            used, counts = set(self._used_names), dict(self._rule_counts)
+            pending = list(self._pending_decl)
+            trackers = [t for t in (self._attempts, self._tracker if self._record_hits else None) if t]
+            hits = [t.snapshot() for t in trackers]
+            self._in_retry = self._in_retry or attempt > 0
+            try:
+                tokens = self._derive(symbol, retry_depth if attempt else depth, ctx, counter, check=False)
+            finally:
+                self._in_retry = attempts == 1
+            text = " ".join(t for t in tokens if t)
+            if attempt == attempts - 1 or not any(rx.search(text) for rx in self._forbidden[symbol.name]):
+                break
+            self._sym_table.declared = declared
+            self._used_names, self._rule_counts = used, counts
+            self._pending_decl = pending
+            for t, h in zip(trackers, hits):
+                t.restore(h)
+        return tokens
+
     def _derive(self, symbol: NonTerminal | Terminal, depth: int,
-                ctx: str | None = None, counter: dict | None = None) -> list[str]:
+                ctx: str | None = None, counter: dict | None = None,
+                check: bool = True) -> list[str]:
         """
         Returns a list of token strings. Caller joins with spaces.
         Never returns an empty list for a required symbol.
@@ -250,6 +324,8 @@ class CoverageSampler:
             return [self._terminal_text(symbol.name)]
 
         if isinstance(symbol, NonTerminal):
+            if check and symbol.name in self._forbidden:
+                return self._derive_allowed(symbol, depth, ctx, counter)
             alts = self._rule_map.get(symbol.name, [])
             if not alts:
                 # Unknown rule — emit placeholder
@@ -317,6 +393,12 @@ class CoverageSampler:
                     pos = counter.get(sym.name, 0)
                     counter[sym.name] = pos + 1
                 val = self._terminal_text_for_rule(rule_name, sym.name, pos)
+                # The validator compares a node's first identifier, so tag that one
+                if not pos and sym.name in ("CNAME", "NAME", "IDENT", "IDENTIFIER"):
+                    if rule_name in self._references:
+                        val = _NameToken.make(val, self._references[rule_name], is_ref=True)
+                    elif rule_name in self._define_nodes:
+                        val = _NameToken.make(val, rule_name, is_ref=False)
                 tokens.append(val)
             elif isinstance(sym, NonTerminal):
                 sub = self._derive(sym, depth + 1, rule_name, counter)

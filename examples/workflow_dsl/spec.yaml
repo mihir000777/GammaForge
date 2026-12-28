@@ -36,7 +36,7 @@ semantic_rules:
 
   - type: forbid_pattern
     node: condition
-    regex: '(true|false)\s*(<|>|<=|>=)|(<|>|<=|>=)\s*(true|false)'
+    regex: '\b(true|false)\b\s*(<|>|<=|>=)|(<|>|<=|>=)\s*\b(true|false)\b'
     message: true and false cannot be ordered with < or >
 
 display_name: WorkflowDSL

@@ -311,6 +311,19 @@ class SemanticValidator:
                 out.setdefault(r["parent_node"], []).append(r["child_node"])
         return out
 
+    def spec_reference_rules(self) -> dict[str, str]:
+        """{use_node: define_node} from references_defined specs."""
+        return {r["use_node"]: r["define_node"] for r in self._rules
+                if r.get("type") == "references_defined"}
+
+    def spec_forbidden_patterns(self) -> dict[str, list[str]]:
+        """{node: [regex, ...]} from forbid_pattern specs."""
+        out: dict[str, list[str]] = {}
+        for r in self._rules:
+            if r.get("type") == "forbid_pattern":
+                out.setdefault(r["node"], []).append(r["regex"])
+        return out
+
     @property
     def rules(self) -> list[dict]:
         return list(self._rules)

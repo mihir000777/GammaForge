@@ -134,3 +134,12 @@ def test_workflow_spec_rejects_trigger_running_missing_step(loader, validator):
     errors = validator.validate(loader.parser().parse(bad), bad)
     assert any("references_defined" in e and "ghost" in e for e in errors), errors
     assert validator.validate(loader.parser().parse(good), good) == []
+
+
+@pytest.mark.parametrize("condition,ok", [
+    ("is_true < 3", True), ("n < true_count", True), ("n < true", False), ("false >= n", False),
+])
+def test_ordering_rule_matches_whole_words_only(loader, validator, condition, ok):
+    src = f'workflow w {{ var n = 3 ; var is_true = 1 ; var true_count = 2 ; step a {{ if ( {condition} ) {{ log "x" ; }} }} }}'
+    errors = validator.validate(loader.parser().parse(src), src)
+    assert (errors == []) is ok, errors
