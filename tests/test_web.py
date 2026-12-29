@@ -123,3 +123,14 @@ def test_share_mode_blocks_owner_tools(base, monkeypatch):
     assert code == 403
     code, h = _req(f"{base}/api/health")
     assert code == 200
+
+
+@pytest.mark.parametrize("spec,expected", [
+    ("name: t\nsemantic_rules:\n  - type: uniqe_names\n", "Spec has a problem: unknown semantic rule type(s): 'uniqe_names'"),
+    ("name: [unclosed", "Spec is not valid YAML"),
+])
+def test_custom_spec_error_names_the_real_problem(base, spec, expected):
+    custom = {"grammar": 'start: "a"', "spec": spec, "seeds": ["a", "a"]}
+    code, e = _req(f"{base}/api/run", {"custom": custom, "n": 5, "backend": "mock"})
+    assert code == 400 and e["error"].startswith(expected), e
+    assert "_custom_" not in e["error"]   # no server path in the message

@@ -82,6 +82,7 @@ def ollama_status() -> dict:
 
 def write_custom(job_id: str, custom: dict) -> Path:
     """Persist a pasted grammar / spec / seeds into runs/_custom_<id>/ and sanity-check it."""
+    import yaml
     from grammaforge.core.grammar import GrammarLoader
     from grammaforge.core.validators import SemanticValidator
 
@@ -104,8 +105,11 @@ def write_custom(job_id: str, custom: dict) -> Path:
         raise ValueError(f"Grammar does not load: {str(e).splitlines()[0][:300]}") from e
     try:
         SemanticValidator(d / "spec.yaml")
-    except Exception as e:  # noqa: BLE001
+    except yaml.YAMLError as e:
         raise ValueError(f"Spec is not valid YAML: {str(e).splitlines()[0][:300]}") from e
+    except Exception as e:  # noqa: BLE001
+        reason = str(e).replace(f"{d / 'spec.yaml'}: ", "")   # the server path means nothing to the visitor
+        raise ValueError(f"Spec has a problem: {reason.splitlines()[0][:300]}") from e
     return d
 
 
