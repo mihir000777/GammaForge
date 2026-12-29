@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/mihir000777/GammaForge/actions/workflows/pages.yml"><img src="https://github.com/mihir000777/GammaForge/actions/workflows/pages.yml/badge.svg" alt="Deploy showcase to GitHub Pages"></a>
-  <img src="https://img.shields.io/badge/tests-92%20passing-4cc38a" alt="92 tests passing">
+  <img src="https://img.shields.io/badge/tests-145%20passing-4cc38a" alt="145 tests passing">
   <img src="https://img.shields.io/badge/python-3-3776AB?logo=python&amp;logoColor=white" alt="Python 3">
   <img src="https://img.shields.io/badge/runs-offline%20by%20default-9e9eaa" alt="Runs offline by default">
   <img src="https://img.shields.io/badge/shipped%20programs-436%2F436%20re--validate-e5484d" alt="436 of 436 shipped programs re-validate">
@@ -191,7 +191,7 @@ streamlit run app.py      # or: .\run.ps1 run
 ### Tests
 
 ```bash
-python -m pytest -q       # 92 tests: end-to-end dataset guarantees, the web API and headless UI tests
+python -m pytest -q       # 145 tests: end-to-end dataset guarantees, the web API and headless UI tests
 ```
 
 <details>
