@@ -15,8 +15,9 @@ Supported rule types:
   - forbid_pattern
   - operand_types       (names and literals used together have agreeing types)
 
-A spec that uses any other rule type is rejected with a ValueError when the
-validator is created, so a typo can never silently switch a check off.
+A spec that uses any other rule type, or leaves out a field its rule needs, is
+rejected with a ValueError when the validator is created, so a typo can never
+silently switch a check off.
 """
 from __future__ import annotations
 
@@ -34,26 +35,31 @@ class SemanticValidator:
     Returns a list of error strings; empty list = all checks passed.
     """
 
+    # rule type -> the fields it cannot work without
     RULE_TYPES = {
-        "declared_before_use",
-        "unique_names",
-        "type_check",
-        "value_range",
-        "required_child",
-        "references_defined",
-        "forbid_pattern",
-        "operand_types",
+        "declared_before_use": ("declare_node", "use_node"),
+        "unique_names": ("node",),
+        "type_check": ("operator_node",),
+        "value_range": ("node",),
+        "required_child": ("parent_node", "child_node"),
+        "references_defined": ("define_node", "use_node"),
+        "forbid_pattern": ("node", "regex"),
+        "operand_types": ("nodes", "declare_node", "type_node", "types"),
     }
 
     def __init__(self, spec_path: Path) -> None:
         self._spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
-        self._rules: list[dict] = self._spec.get("semantic_rules", [])
-        unknown = sorted({str(r.get("type", "")) for r in self._rules} - self.RULE_TYPES)
+        self._rules: list[dict] = self._spec.get("semantic_rules") or []
+        unknown = sorted({str(r.get("type", "")) for r in self._rules} - set(self.RULE_TYPES))
         if unknown:
             raise ValueError(
                 f"{spec_path}: unknown semantic rule type(s): {', '.join(map(repr, unknown))}. "
                 f"Supported types: {', '.join(sorted(self.RULE_TYPES))}"
             )
+        for i, rule in enumerate(self._rules, 1):
+            missing = [k for k in self.RULE_TYPES[rule["type"]] if k not in rule]
+            if missing:
+                raise ValueError(f"{spec_path}: semantic rule {i} ({rule['type']}) needs: {', '.join(missing)}")
         self.description: str = self._spec.get("description", "")
         self.dsl_name: str = self._spec.get("name", spec_path.parent.name)
 

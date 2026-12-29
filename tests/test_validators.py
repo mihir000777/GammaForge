@@ -173,3 +173,19 @@ def test_every_name_in_a_use_node_is_checked(tmp_path, rule_type, node_key, sour
     errors = SemanticValidator(tmp_path / "spec.yaml").validate(tree, src)
     assert len(errors) == len(missing), errors
     assert all(f"'{name}'" in e for name, e in zip(missing, errors)), errors
+
+
+def test_rule_with_missing_field_raises(tmp_path):
+    spec = tmp_path / "spec.yaml"
+    spec.write_text(
+        "name: x\nsemantic_rules:\n  - type: declared_before_use\n    use_node: transfer\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match=r"semantic rule 1 \(declared_before_use\) needs: declare_node"):
+        SemanticValidator(spec)
+
+
+def test_empty_rule_list_means_no_rules(tmp_path):
+    spec = tmp_path / "spec.yaml"
+    spec.write_text("name: x\nsemantic_rules:\n", encoding="utf-8")
+    assert SemanticValidator(spec).rules == []
