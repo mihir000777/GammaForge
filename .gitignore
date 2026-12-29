@@ -13,6 +13,7 @@ venv/
 video/out/
 video/voice/
 video/elevenlabs/
+video/launch/out/
 video/product-demo/renders/
 video/product-demo/.review/
 video/product-demo/.hyperframes/
