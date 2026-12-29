@@ -440,11 +440,12 @@ class CoverageSampler:
                     pos = counter.get(sym.name, 0)
                     counter[sym.name] = pos + 1
                 val = self._terminal_text_for_rule(rule_name, sym.name, pos)
-                # The validator compares a node's first identifier, so tag that one
-                if not pos and sym.name in ("CNAME", "NAME", "IDENT", "IDENTIFIER"):
+                # The validator checks every identifier of a reference, but a definition
+                # defines only its first one
+                if sym.name in ("CNAME", "NAME", "IDENT", "IDENTIFIER"):
                     if rule_name in self._references:
                         val = _NameToken.make(val, self._references[rule_name], is_ref=True)
-                    elif rule_name in self._define_nodes:
+                    elif not pos and rule_name in self._define_nodes:
                         val = _NameToken.make(val, rule_name, is_ref=False)
                 tokens.append(val)
             elif isinstance(sym, NonTerminal):

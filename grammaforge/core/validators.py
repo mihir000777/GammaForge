@@ -109,12 +109,11 @@ class SemanticValidator:
                 if name:
                     declared.add(name)
             elif subtree.data == use_node:
-                name = self._get_field(subtree, field)
-                if name and name not in declared:
-                    errors.append(
-                        f"[declared_before_use] '{name}' used in '{use_node}' "
-                        f"before declaration in '{declare_node}'"
-                    )
+                errors.extend(
+                    f"[declared_before_use] '{name}' used in '{use_node}' "
+                    f"before declaration in '{declare_node}'"
+                    for name in self._get_fields(subtree, field) if name not in declared
+                )
         return errors
 
     def _check_unique_names(self, tree: lark.Tree, rule: dict) -> list[str]:
@@ -228,12 +227,11 @@ class SemanticValidator:
 
         for subtree in tree.iter_subtrees_topdown():
             if subtree.data == use_node:
-                name = self._get_field(subtree, field)
-                if name and name not in defined:
-                    errors.append(
-                        f"[references_defined] '{name}' in '{use_node}' "
-                        f"is never defined by a '{define_node}'"
-                    )
+                errors.extend(
+                    f"[references_defined] '{name}' in '{use_node}' "
+                    f"is never defined by a '{define_node}'"
+                    for name in self._get_fields(subtree, field) if name not in defined
+                )
         return errors
 
     def _check_forbid_pattern(self, tree: lark.Tree, rule: dict) -> list[str]:
@@ -300,24 +298,25 @@ class SemanticValidator:
     # ------------------------------------------------------------------
 
     def _get_field(self, subtree: lark.Tree, field: str) -> str | None:
+        """The first name in a node: the one a declaration declares."""
+        return next(iter(self._get_fields(subtree, field)), None)
+
+    def _get_fields(self, subtree: lark.Tree, field: str) -> list[str]:
         """
-        Try to find a child token or subtree matching 'field' by name.
-        Falls back to the first CNAME/NAME/IDENT-like token.
+        Every name directly inside a node, e.g. both accounts of
+        `transfer 5 from a to b`. Looks for tokens matching 'field' (or any
+        CNAME/NAME/IDENT-like token) first, then for subtrees named 'field'.
         """
         # 1. Direct token children whose type matches field
-        for child in subtree.children:
-            if isinstance(child, Token):
-                if child.type.lower() == field or child.type in (
-                    "CNAME", "NAME", "IDENT", "IDENTIFIER"
-                ):
-                    return str(child)
+        names = [str(c) for c in subtree.children if isinstance(c, Token)
+                 and (c.type.lower() == field or c.type in ("CNAME", "NAME", "IDENT", "IDENTIFIER"))]
+        if names:
+            return names
 
-        # 2. Subtree whose data matches field
-        for child in subtree.children:
-            if isinstance(child, Tree) and child.data == field:
-                return self._get_first_token(child)
-
-        return None
+        # 2. Subtrees whose data matches field
+        firsts = [self._get_first_token(c) for c in subtree.children
+                  if isinstance(c, Tree) and c.data == field]
+        return [str(t) for t in firsts if t]
 
     def _get_first_token(self, subtree: lark.Tree) -> str | None:
         for tok in subtree.scan_values(lambda _: True):

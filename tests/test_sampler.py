@@ -119,3 +119,17 @@ def test_unavoidable_pattern_still_terminates(loader):
     assert "workflow" in s.sample()
     # discarded tries are not counted as attempts: one hit per workflow in the output
     assert tracker.hit_count("start:0") + tracker.hit_count("start:1") <= 1
+
+
+def test_every_name_of_a_reference_node_is_defined(tmp_path):
+    (tmp_path / "grammar.lark").write_text(
+        'start: transfer account account\n'
+        'account: "account" NAME ";"\n'
+        'transfer: "transfer" "from" NAME "to" NAME ";"\n'
+        'NAME: /[a-z_][a-z0-9_]*/\n'
+        '%ignore /\\s+/\n', encoding="utf-8")
+    loader = GrammarLoader(tmp_path / "grammar.lark")
+    sampler = CoverageSampler(loader, spec_reference_rules={"transfer": "account"})
+    for src in sampler.sample_batch(20):
+        words = src.split()   # transfer from A to B ; account C ; account D ;
+        assert {words[2], words[4]} <= {words[7], words[10]}, src

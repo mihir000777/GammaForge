@@ -143,3 +143,33 @@ def test_ordering_rule_matches_whole_words_only(loader, validator, condition, ok
     src = f'workflow w {{ var n = 3 ; var is_true = 1 ; var true_count = 2 ; step a {{ if ( {condition} ) {{ log "x" ; }} }} }}'
     errors = validator.validate(loader.parser().parse(src), src)
     assert (errors == []) is ok, errors
+
+
+LEDGER_GRAMMAR = """\
+start: stmt+
+stmt: account | transfer
+account: "account" NAME "opens" INT ";"
+transfer: "transfer" INT "from" NAME "to" NAME ";"
+NAME: /[a-z_][a-z0-9_]*/
+INT: /[0-9]+/
+%ignore /\\s+/
+"""
+
+
+@pytest.mark.parametrize("rule_type,node_key", [
+    ("declared_before_use", "declare_node"), ("references_defined", "define_node"),
+])
+@pytest.mark.parametrize("source,missing", [
+    ("ops to payroll", []), ("ops to ghost", ["ghost"]), ("ghost to ops", ["ghost"]),
+    ("ghost to phantom", ["ghost", "phantom"]),
+])
+def test_every_name_in_a_use_node_is_checked(tmp_path, rule_type, node_key, source, missing):
+    (tmp_path / "grammar.lark").write_text(LEDGER_GRAMMAR, encoding="utf-8")
+    (tmp_path / "spec.yaml").write_text(
+        f"name: ledger\nsemantic_rules:\n  - type: {rule_type}\n    {node_key}: account\n"
+        "    use_node: transfer\n    field: NAME\n", encoding="utf-8")
+    src = f"account ops opens 10 ; account payroll opens 5 ; transfer 3 from {source} ;"
+    tree = GrammarLoader(tmp_path / "grammar.lark").parser().parse(src)
+    errors = SemanticValidator(tmp_path / "spec.yaml").validate(tree, src)
+    assert len(errors) == len(missing), errors
+    assert all(f"'{name}'" in e for name, e in zip(missing, errors)), errors
