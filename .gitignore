@@ -37,6 +37,9 @@ pitch/assets/ghost_note_example.jpg
 DEMO_SCRIPT.md
 PITCH.md
 
+# --- third-party tools cloned locally (not part of this repo)
+tools/NullMotion/
+
 # --- local AI-assistant tooling
 .claude/
 .agents/
