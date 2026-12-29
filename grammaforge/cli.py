@@ -39,6 +39,15 @@ def main() -> None:
     parser.add_argument("--seed",    type=int, default=None, help="RNG seed for a reproducible run")
     args = parser.parse_args()
 
+    dsl = Path(args.dsl)
+    if not dsl.is_dir():
+        parser.error(f"--dsl: {dsl} is not a folder")
+    missing = [n for n in ("grammar.lark", "spec.yaml") if not (dsl / n).is_file()]
+    if not (dsl / "seeds").is_dir():
+        missing.append("seeds/")
+    if missing:
+        parser.error(f"--dsl: {dsl} is missing {', '.join(missing)}")
+
     console = Console()
     console.rule("[bold cyan]GrammaForge[/bold cyan]")
     console.print(f"  DSL path : [green]{args.dsl}[/green]")
